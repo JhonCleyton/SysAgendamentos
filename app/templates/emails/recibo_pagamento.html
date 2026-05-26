@@ -1,0 +1,31 @@
+{% extends "emails/base_email.html" %}
+{% block email_title %}Recibo — {{ pagamento.codigo }}{% endblock %}
+{% block email_body %}
+<h2>Pagamento Confirmado ✅</h2>
+<p>Olá, <strong>{{ usuario.nome_curto }}</strong>!</p>
+<p>Seu pagamento foi processado com sucesso.</p>
+
+<div class="info-box">
+  <p><strong>Recibo:</strong> {{ pagamento.codigo }}</p>
+  <p><strong>Corrida:</strong> #{{ pagamento.corrida.codigo }}</p>
+  <p><strong>Tipo:</strong> {{ pagamento.tipo }}</p>
+  <p><strong>Método:</strong> {{ pagamento.metodo_label }}</p>
+  <p><strong>Valor:</strong> <span style="color:#FFB400;font-size:1.1rem;font-weight:700">R$ {{ '%.2f'|format(pagamento.valor) }}</span></p>
+  <p style="margin-bottom:0"><strong>Data:</strong> {{ pagamento.pago_em.strftime('%d/%m/%Y às %H:%M') if pagamento.pago_em else 'Agora' }}</p>
+</div>
+
+{% if pagamento.corrida.valor_saldo > 0 %}
+<div style="background:#fff3cd;border-radius:8px;padding:1rem;margin:1rem 0">
+  <p style="margin:0;color:#856404">
+    <strong>💳 Saldo Restante:</strong> R$ {{ '%.2f'|format(pagamento.corrida.valor_saldo) }}<br/>
+    A ser pago no encerramento da corrida.
+  </p>
+</div>
+{% endif %}
+
+<div style="text-align:center">
+  <a href="{{ url_for('client.detalhe_corrida', codigo=pagamento.corrida.codigo, _external=True) }}" class="btn-email">
+    Ver Corrida
+  </a>
+</div>
+{% endblock %}

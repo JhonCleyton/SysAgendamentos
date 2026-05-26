@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block title %}Redefinir Senha{% endblock %}
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-logo"><i class="bi bi-car-front-fill me-2"></i>
+      <a href="{{ url_for('main.index') }}" class="text-gold text-decoration-none">{{ g_nome_empresa }}</a>
+    </div>
+    <h4 class="text-center fw-bold mb-1">Nova Senha</h4>
+    <p class="text-center text-muted mb-4 small">Escolha uma senha forte com ao menos 8 caracteres.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for c, m in messages %}<div class="alert alert-{{ c }} py-2 small">{{ m }}</div>{% endfor %}
+    {% endwith %}
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="mb-3">
+        <label class="form-label fw-600"><i class="bi bi-lock me-1 text-gold"></i>Nova Senha</label>
+        <div class="position-relative">
+          <input type="password" name="senha" id="s1" class="form-control form-control-sa pe-5"
+                 placeholder="Mín. 8 caracteres" required minlength="8"/>
+          <button type="button" class="btn btn-sm position-absolute end-0 top-50 translate-middle-y me-2 text-muted"
+                  onclick="tg('s1',this)"><i class="bi bi-eye"></i></button>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-600"><i class="bi bi-lock-fill me-1 text-gold"></i>Confirmar Senha</label>
+        <div class="position-relative">
+          <input type="password" name="confirmar_senha" id="s2" class="form-control form-control-sa pe-5"
+                 placeholder="Repita a senha" required minlength="8"/>
+          <button type="button" class="btn btn-sm position-absolute end-0 top-50 translate-middle-y me-2 text-muted"
+                  onclick="tg('s2',this)"><i class="bi bi-eye"></i></button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-gold w-100 py-2 fw-bold">
+        <i class="bi bi-check-circle me-2"></i>Redefinir Senha
+      </button>
+    </form>
+  </div>
+</div>
+<script>
+function tg(id,btn){const i=document.getElementById(id);i.type=i.type==='password'?'text':'password';btn.querySelector('i').className=i.type==='text'?'bi bi-eye-slash':'bi bi-eye';}
+</script>
+{% endblock %}

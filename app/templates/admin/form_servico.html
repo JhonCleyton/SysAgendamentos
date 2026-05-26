@@ -1,0 +1,132 @@
+{% extends "panel_base.html" %}
+{% block title %}{% if servico %}Editar Serviço{% else %}Novo Serviço{% endif %}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.servicos') }}" class="text-muted">Serviços</a></li>
+<li class="breadcrumb-item active">{% if servico %}Editar{% else %}Novo{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4">
+  <i class="bi bi-grid text-gold me-2"></i>
+  {% if servico %}Editar Serviço: {{ servico.nome }}{% else %}Novo Serviço{% endif %}
+</h4>
+
+<form method="POST">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body px-4 pb-4 pt-4">
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-600">Nome do Serviço *</label>
+              <input type="text" name="nome" class="form-control form-control-sa" required
+                     value="{{ servico.nome if servico else '' }}"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Tipo *</label>
+              <select name="tipo" class="form-select form-control-sa">
+                <option value="urbano" {% if servico and servico.tipo=='urbano' %}selected{% endif %}>Urbano</option>
+                <option value="viagem" {% if servico and servico.tipo=='viagem' %}selected{% endif %}>Viagem</option>
+                <option value="turistico" {% if servico and servico.tipo=='turistico' %}selected{% endif %}>Turístico</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Descrição</label>
+              <textarea name="descricao" class="form-control form-control-sa" rows="3">{{ servico.descricao if servico else '' }}</textarea>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Ícone Bootstrap Icons</label>
+              <input type="text" name="icone" class="form-control form-control-sa"
+                     placeholder="ex: bi-car-front"
+                     value="{{ servico.icone if servico else 'bi-car-front' }}"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Ordem de Exibição</label>
+              <input type="number" name="ordem" class="form-control form-control-sa"
+                     value="{{ servico.ordem if servico else 0 }}"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">Valor Base (R$)</label>
+              <input type="number" step="0.01" name="valor_base" class="form-control form-control-sa"
+                     value="{{ servico.valor_base if servico else '0' }}"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">R$ por km</label>
+              <input type="number" step="0.01" name="valor_por_km" class="form-control form-control-sa"
+                     value="{{ servico.valor_por_km if servico else '0' }}"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">R$ por hora</label>
+              <input type="number" step="0.01" name="valor_por_hora" class="form-control form-control-sa"
+                     value="{{ servico.valor_por_hora if servico else '0' }}"/>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" name="exige_entrada" id="exigeEntrada"
+                       {% if servico and servico.exige_entrada %}checked{% endif %}/>
+                <label class="form-check-label fw-600" for="exigeEntrada">Exige Pagamento de Entrada</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check form-switch mt-2">
+                <input class="form-check-input" type="checkbox" name="exibir_valor" id="exibirValor"
+                       {% if not servico or servico.exibir_valor %}checked{% endif %}/>
+                <label class="form-check-label fw-600" for="exibirValor">Exibir Valor no Site</label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">% Entrada (ex: 30 = 30%)</label>
+              <input type="number" step="1" min="1" max="100" name="percentual_entrada" class="form-control form-control-sa"
+                     value="{{ (servico.percentual_entrada*100)|int if servico else '30' }}"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Duração (horas) — para turismo</label>
+              <input type="number" step="0.5" name="duracao_horas" class="form-control form-control-sa"
+                     value="{{ servico.duracao_horas if servico else '' }}"/>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Roteiro / Descrição Detalhada</label>
+              <textarea name="roteiro" class="form-control form-control-sa" rows="4"
+                        placeholder="Descreva o roteiro, pontos de parada, inclui o quê...">{{ servico.roteiro if servico else '' }}</textarea>
+            </div>
+            {% if servico %}
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="ativo" id="ativo"
+                       {% if servico.ativo %}checked{% endif %}/>
+                <label class="form-check-label fw-600" for="ativo">Ativo</label>
+              </div>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 bg-dark text-white">
+        <div class="card-body px-4 py-4">
+          <h6 class="fw-bold text-gold mb-3">Ícones Bootstrap</h6>
+          <p class="small opacity-75 mb-2">Exemplos de ícones disponíveis:</p>
+          <div class="d-flex flex-wrap gap-2">
+            {% for ic in ['bi-car-front','bi-map','bi-camera','bi-airplane','bi-building','bi-compass','bi-trophy','bi-sunset','bi-bicycle'] %}
+            <span class="badge bg-secondary p-2" style="cursor:pointer" onclick="document.querySelector('[name=icone]').value='{{ ic }}'">
+              <i class="bi {{ ic }}"></i> {{ ic[3:] }}
+            </span>
+            {% endfor %}
+          </div>
+          <a href="https://icons.getbootstrap.com/" target="_blank" class="btn btn-sm btn-outline-warning mt-3 w-100">
+            Ver todos os ícones
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-4 d-flex gap-2">
+    <button type="submit" class="btn btn-gold px-5">
+      <i class="bi bi-check-circle me-2"></i>{% if servico %}Salvar Alterações{% else %}Criar Serviço{% endif %}
+    </button>
+    <a href="{{ url_for('admin.servicos') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

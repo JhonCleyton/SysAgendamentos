@@ -1,0 +1,163 @@
+{% extends "panel_base.html" %}
+{% block title %}{{ t('hist.title') }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">{{ t('client.history') }}</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-clock-history text-gold me-2"></i>{{ t('hist.title') }}</h4>
+  <a href="{{ url_for('client.agendar') }}" class="btn btn-gold btn-sm">
+    <i class="bi bi-plus me-1"></i>{{ t('btn.new_booking') }}
+  </a>
+</div>
+
+<!-- Filtros -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-body py-3 px-4">
+    <form method="GET" class="row g-2 align-items-end">
+      <div class="col-sm-4">
+        <label class="form-label small fw-600 mb-1">{{ t('tbl.type') }}</label>
+        <select name="tipo" class="form-select form-control-sa">
+          <option value="">{{ t('hist.all_types') }}</option>
+          <option value="urbano" {% if tipo=='urbano' %}selected{% endif %}>{{ t('hist.urban') }}</option>
+          <option value="viagem" {% if tipo=='viagem' %}selected{% endif %}>{{ t('hist.trip') }}</option>
+          <option value="turistico" {% if tipo=='turistico' %}selected{% endif %}>{{ t('hist.tourist') }}</option>
+        </select>
+      </div>
+      <div class="col-sm-4">
+        <label class="form-label small fw-600 mb-1">{{ t('lbl.status') }}</label>
+        <select name="status" class="form-select form-control-sa">
+          <option value="">{{ t('hist.all_status') }}</option>
+          <option value="agendado" {% if status=='agendado' %}selected{% endif %}>{{ t('status.scheduled') }}</option>
+          <option value="confirmado" {% if status=='confirmado' %}selected{% endif %}>{{ t('status.confirmed') }}</option>
+          <option value="em_andamento" {% if status=='em_andamento' %}selected{% endif %}>{{ t('status.in_progress') }}</option>
+          <option value="concluido" {% if status=='concluido' %}selected{% endif %}>{{ t('status.completed') }}</option>
+          <option value="cancelado" {% if status=='cancelado' %}selected{% endif %}>{{ t('status.cancelled') }}</option>
+        </select>
+      </div>
+      <div class="col-sm-4 d-flex gap-2">
+        <button type="submit" class="btn btn-gold">{{ t('btn.filter') }}</button>
+        <a href="{{ url_for('client.historico') }}" class="btn btn-outline-secondary">{{ t('hist.clear') }}</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if corridas.items %}
+
+<!-- ── Desktop: Tabela (oculta no mobile) ── -->
+<div class="card border-0 shadow-sm rounded-4 d-none d-md-block">
+  <div class="table-responsive">
+    <table class="table table-sa mb-0">
+      <thead>
+        <tr>
+          <th>{{ t('tbl.code') }}</th>
+          <th>{{ t('tbl.type') }}</th>
+          <th>{{ t('tbl.origin') }}</th>
+          <th>{{ t('tbl.destination') }}</th>
+          <th>{{ t('lbl.date') }}</th>
+          <th>{{ t('lbl.value') }}</th>
+          <th>{{ t('lbl.status') }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in corridas.items %}
+        <tr>
+          <td><span class="fw-bold text-gold">#{{ c.codigo }}</span></td>
+          <td><small class="badge bg-light text-dark border">{{ c.tipo_label }}</small></td>
+          <td class="small text-muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            {{ c.origem_endereco }}
+          </td>
+          <td class="small text-muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            {{ c.destino_endereco }}
+          </td>
+          <td class="small text-nowrap">
+            {{ c.agendada_para.strftime('%d/%m/%Y %H:%M') if c.agendada_para else c.created_at.strftime('%d/%m/%Y') }}
+          </td>
+          <td class="fw-bold text-nowrap">{{ formatar_moeda(c.valor_total) }}</td>
+          <td>
+            <span class="badge bg-{{ c.status_label[1] }} text-white px-3 py-2 rounded-pill">
+              {{ c.status_label[0] }}
+            </span>
+          </td>
+          <td>
+            <a href="{{ url_for('client.detalhe_corrida', codigo=c.codigo) }}" class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-eye"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Mobile: Cards (oculto no desktop) ── -->
+<div class="d-md-none d-flex flex-column gap-3">
+  {% for c in corridas.items %}
+  <a href="{{ url_for('client.detalhe_corrida', codigo=c.codigo) }}" class="text-decoration-none">
+    <div class="card border-0 shadow-sm" style="border-radius:14px;overflow:hidden">
+      <div class="card-body p-3">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <span class="fw-bold text-gold" style="font-size:.95rem">#{{ c.codigo }}</span>
+            <small class="badge bg-light text-dark border ms-2">{{ c.tipo_label }}</small>
+          </div>
+          <span class="badge bg-{{ c.status_label[1] }} text-white rounded-pill px-2 py-1" style="font-size:.72rem">
+            {{ c.status_label[0] }}
+          </span>
+        </div>
+        <div class="mb-2" style="font-size:.83rem;color:#555;line-height:1.5">
+          <div class="d-flex align-items-start gap-2 mb-1">
+            <i class="bi bi-geo-alt-fill text-success mt-1" style="font-size:.7rem;min-width:14px"></i>
+            <span class="text-truncate">{{ c.origem_endereco }}</span>
+          </div>
+          <div class="d-flex align-items-start gap-2">
+            <i class="bi bi-geo-alt-fill text-danger mt-1" style="font-size:.7rem;min-width:14px"></i>
+            <span class="text-truncate">{{ c.destino_endereco }}</span>
+          </div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center pt-2" style="border-top:1px solid #f0f0f0">
+          <span class="text-muted" style="font-size:.78rem">
+            <i class="bi bi-calendar3 me-1"></i>
+            {{ c.agendada_para.strftime('%d/%m/%Y %H:%M') if c.agendada_para else c.created_at.strftime('%d/%m/%Y') }}
+          </span>
+          <span class="fw-bold" style="color:var(--sa-dark);font-size:.95rem">{{ formatar_moeda(c.valor_total) }}</span>
+        </div>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+
+<!-- Paginação -->
+{% if corridas.pages > 1 %}
+<nav class="mt-4 d-flex justify-content-center">
+  <ul class="pagination">
+    {% if corridas.has_prev %}
+    <li class="page-item"><a class="page-link" href="?page={{ corridas.prev_num }}&tipo={{ tipo }}&status={{ status }}">«</a></li>
+    {% endif %}
+    {% for p in corridas.iter_pages() %}
+      {% if p %}
+      <li class="page-item {% if p == corridas.page %}active{% endif %}">
+        <a class="page-link" href="?page={{ p }}&tipo={{ tipo }}&status={{ status }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+    {% if corridas.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ corridas.next_num }}&tipo={{ tipo }}&status={{ status }}">»</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+  <i class="bi bi-calendar-x fs-1 text-muted d-block mb-3"></i>
+  <p class="text-muted">{{ t('hist.empty') }}</p>
+  <a href="{{ url_for('client.agendar') }}" class="btn btn-gold">{{ t('btn.book') }}</a>
+</div>
+{% endif %}
+{% endblock %}

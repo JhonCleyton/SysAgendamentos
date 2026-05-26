@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Acompanhe a Corrida #{{ corrida.codigo }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    body { background:#111; color:#fff; font-family:'Inter',sans-serif; margin:0; overflow:hidden; }
+    #live-map { height:100vh; width:100%; }
+    .overlay-card {
+      position:fixed; bottom:0; left:0; right:0; z-index:1000;
+      background:rgba(17,17,17,.95); backdrop-filter:blur(14px);
+      border-radius:20px 20px 0 0; padding:1rem 1.25rem .8rem;
+      border-top:2px solid #FFB400;
+      max-height:45vh; overflow-y:auto;
+    }
+    .brand {
+      position:fixed; top:1rem; left:1rem; z-index:1000;
+      background:rgba(17,17,17,.88); border-radius:12px;
+      padding:.5rem 1rem; border:1px solid rgba(255,180,0,.3);
+      backdrop-filter:blur(8px);
+    }
+    .speed-pill { background:#FFB400; color:#111; border-radius:20px; padding:.25rem .8rem; font-weight:700; font-size:.95rem; }
+    .stat-box { text-align:center; flex:1; }
+    .stat-box .val { font-size:1.2rem; font-weight:700; color:#FFB400; }
+    .stat-box .lbl { font-size:.65rem; color:rgba(255,255,255,.45); text-transform:uppercase; letter-spacing:.5px; }
+    .route-dot { width:10px; height:10px; border-radius:50%; border:2px solid; flex-shrink:0; }
+    .route-dot.o { border-color:#22C55E; background:rgba(34,197,94,.3); }
+    .route-dot.d { border-color:#EF4444; background:rgba(239,68,68,.3); }
+    .route-line-v { width:2px; height:14px; background:rgba(255,255,255,.15); margin-left:4px; }
+    .pulse-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#22C55E; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.3;transform:scale(.6)} }
+  </style>
+</head>
+<body>
+
+<div class="brand">
+  <i class="bi bi-car-front-fill text-warning me-2"></i>
+  <span style="color:#FFB400;font-weight:700">{{ g_nome_empresa or 'Taxi da Balada' }}</span>
+</div>
+
+<div id="live-map"></div>
+
+<div class="overlay-card">
+  <!-- Status -->
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <div class="d-flex align-items-center gap-2">
+      <span class="pulse-dot"></span>
+      <span class="fw-bold" style="font-size:.9rem">Corrida #{{ corrida.codigo }}</span>
+    </div>
+    <span class="speed-pill" id="velDisplay">— km/h</span>
+  </div>
+
+  <!-- Stats -->
+  <div class="d-flex gap-2 mb-2 py-2" style="border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08)">
+    <div class="stat-box">
+      <div class="lbl">Distância</div>
+      <div class="val" id="etaDistance">—</div>
+      <div class="lbl">km restantes</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Chegada em</div>
+      <div class="val" id="etaTime">—</div>
+      <div class="lbl">minutos</div>
+    </div>
+    <div class="stat-box">
+      <div class="lbl">Velocidade</div>
+      <div class="val" id="velDisplay2">—</div>
+      <div class="lbl">km/h</div>
+    </div>
+  </div>
+
+  <!-- Rota -->
+  <div class="d-flex flex-column gap-1" style="font-size:.82rem">
+    <div class="d-flex align-items-center gap-2">
+      <div class="route-dot o"></div>
+      <span class="text-truncate opacity-75">{{ corrida.origem_endereco }}</span>
+    </div>
+    <div class="route-line-v"></div>
+    <div class="d-flex align-items-center gap-2">
+      <div class="route-dot d"></div>
+      <span class="text-truncate opacity-75">{{ corrida.destino_endereco }}</span>
+    </div>
+  </div>
+
+  <div class="mt-2 text-center" style="font-size:.72rem;color:rgba(255,255,255,.3)" id="ultimaAtt">Aguardando localização do motorista...</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+(function(){
+  const CODIGO = '{{ corrida.codigo }}';
+  const OLat = {{ corrida.origem_lat or 'null' }};
+  const OLng = {{ corrida.origem_lng or 'null' }};
+  const DLat = {{ corrida.destino_lat or 'null' }};
+  const DLng = {{ corrida.destino_lng or 'null' }};
+
+  // Ícones
+  const iconOrigem = L.divIcon({
+    className:'',
+    html:'<div style="background:#22C55E;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;box-shadow:0 2px 8px rgba(34,197,94,.4)"><i class="bi bi-geo-alt-fill"></i></div>',
+    iconSize:[28,28], iconAnchor:[14,28]
+  });
+  const iconDestino = L.divIcon({
+    className:'',
+    html:'<div style="background:#EF4444;color:#fff;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;box-shadow:0 2px 8px rgba(239,68,68,.4)"><i class="bi bi-flag-fill"></i></div>',
+    iconSize:[28,28], iconAnchor:[14,28]
+  });
+  const iconCarro = L.divIcon({
+    className:'',
+    html:'<div style="background:#FFB400;color:#111;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;box-shadow:0 3px 14px rgba(255,180,0,.5);border:3px solid #111"><i class="bi bi-car-front-fill"></i></div>',
+    iconSize:[42,42], iconAnchor:[21,21]
+  });
+
+  // Mapa
+  const map = L.map('live-map', { zoomControl:false, attributionControl:false }).setView([-14.8,-40.8], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19 }).addTo(map);
+  L.control.zoom({ position:'topright' }).addTo(map);
+
+  // Marcadores
+  if (OLat && OLng) L.marker([OLat,OLng], {icon:iconOrigem}).addTo(map);
+  if (DLat && DLng) L.marker([DLat,DLng], {icon:iconDestino}).addTo(map);
+  if (OLat && DLat) map.fitBounds([[OLat,OLng],[DLat,DLng]], {padding:[60,60]});
+
+  // Rota OSRM
+  let routeLine = null, routeShadow = null;
+
+  function drawRoute(fLat, fLng, tLat, tLng) {
+    if (!fLat || !fLng || !tLat || !tLng) return;
+    fetch(`https://router.project-osrm.org/route/v1/driving/${fLng},${fLat};${tLng},${tLat}?overview=full&geometries=geojson`)
+      .then(r => r.json())
+      .then(data => {
+        if (!data.routes || !data.routes.length) return;
+        const route = data.routes[0];
+        const coords = route.geometry.coordinates.map(c => [c[1],c[0]]);
+
+        if (routeShadow) map.removeLayer(routeShadow);
+        if (routeLine) map.removeLayer(routeLine);
+
+        routeShadow = L.polyline(coords, { color:'#000', weight:8, opacity:0.12, lineCap:'round' }).addTo(map);
+        routeLine = L.polyline(coords, { color:'#FFB400', weight:5, opacity:0.9, lineCap:'round', lineJoin:'round' }).addTo(map);
+
+        const distKm = (route.distance/1000).toFixed(1);
+        const durMin = Math.round(route.duration/60);
+        document.getElementById('etaDistance').textContent = distKm;
+        document.getElementById('etaTime').textContent = durMin;
+
+        map.fitBounds(routeLine.getBounds(), {padding:[60,140]});
+      })
+      .catch(function(){});
+  }
+
+  drawRoute(OLat, OLng, DLat, DLng);
+
+  // Motorista
+  let taxiMk = null, updCount = 0;
+
+  function haversine(lat1,lon1,lat2,lon2) {
+    const R=6371, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
+    const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+    return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+  }
+
+  function atualizar(lat, lng, vel) {
+    if (!lat || !lng) return;
+    updCount++;
+
+    if (!taxiMk) {
+      taxiMk = L.marker([lat,lng], {icon:iconCarro, zIndexOffset:1000}).addTo(map);
+    } else {
+      taxiMk.setLatLng([lat,lng]);
+    }
+
+    const v = vel ? Math.round(vel) : 0;
+    document.getElementById('velDisplay').textContent = (v || '—') + ' km/h';
+    document.getElementById('velDisplay2').textContent = v || '—';
+
+    if (DLat && DLng) {
+      const dist = haversine(lat,lng,DLat,DLng);
+      document.getElementById('etaDistance').textContent = dist.toFixed(1);
+      document.getElementById('etaTime').textContent = v > 5 ? Math.round((dist/v)*60) : '—';
+    }
+
+    document.getElementById('ultimaAtt').textContent = 'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+
+    if (updCount % 25 === 0 && DLat && DLng) drawRoute(lat, lng, DLat, DLng);
+  }
+
+  // Socket.IO + polling
+  try {
+    const socket = io();
+    socket.emit('join_tracking', { codigo: CODIGO });
+    socket.on('location_update', d => atualizar(d.lat, d.lng, d.velocidade));
+  } catch(e) {}
+
+  setInterval(function() {
+    fetch('/tracking/api/location/' + CODIGO)
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if (d.lat && d.lng) atualizar(d.lat, d.lng, d.velocidade); });
+  }, 8000);
+})();
+</script>
+</body>
+</html>

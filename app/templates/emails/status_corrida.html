@@ -1,0 +1,40 @@
+{% extends "emails/base_email.html" %}
+{% block email_title %}Atualização da Corrida #{{ corrida.codigo }}{% endblock %}
+{% block email_body %}
+<h2>Atualização do Agendamento</h2>
+<p>Olá, <strong>{{ usuario.nome_curto }}</strong>!</p>
+<p>O status da sua corrida <strong>#{{ corrida.codigo }}</strong> foi atualizado:</p>
+
+<div style="text-align:center;margin:1.5rem 0">
+  <span class="status-badge status-{{ corrida.status }}" style="font-size:1rem;padding:.5rem 1.5rem">
+    {% set status_map = {'agendado':'📅 Agendado','confirmado':'✅ Confirmado','em_andamento':'🚗 Em Andamento','concluido':'🎉 Concluído','cancelado':'❌ Cancelado'} %}
+    {{ status_map.get(corrida.status, corrida.status) }}
+  </span>
+</div>
+
+<div class="info-box">
+  <p><strong>Corrida:</strong> #{{ corrida.codigo }}</p>
+  <p><strong>Origem:</strong> {{ corrida.origem_endereco }}</p>
+  <p><strong>Destino:</strong> {{ corrida.destino_endereco }}</p>
+</div>
+
+{% if corrida.status == 'em_andamento' %}
+<div style="text-align:center">
+  <a href="{{ url_for('tracking.rastrear', codigo=corrida.codigo, _external=True) }}" class="btn-email">
+    🗺️ Rastrear ao Vivo
+  </a>
+</div>
+{% elif corrida.status == 'confirmado' %}
+<p>Seu motorista está confirmado para {{ corrida.agendada_para.strftime('%d/%m/%Y às %H:%M') if corrida.agendada_para else 'o horário combinado' }}.</p>
+{% elif corrida.status == 'cancelado' %}
+{% if corrida.motivo_cancelamento %}
+<p><strong>Motivo:</strong> {{ corrida.motivo_cancelamento }}</p>
+{% endif %}
+{% endif %}
+
+<div style="text-align:center;margin-top:1.5rem">
+  <a href="{{ url_for('client.detalhe_corrida', codigo=corrida.codigo, _external=True) }}" class="btn-email">
+    Ver Detalhes
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+{% extends "panel_base.html" %}
+{% block title %}{{ t('payments.title') }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">{{ t('payments.title') }}</li>{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4"><i class="bi bi-credit-card text-gold me-2"></i>{{ t('payments.title') }}</h4>
+
+{% if pagamentos.items %}
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table table-sa mb-0">
+      <thead>
+        <tr>
+          <th>{{ t('tbl.code') }}</th>
+          <th>{{ t('tbl.ride') }}</th>
+          <th>{{ t('tbl.type') }}</th>
+          <th>{{ t('tbl.method') }}</th>
+          <th>{{ t('lbl.value') }}</th>
+          <th>{{ t('lbl.status') }}</th>
+          <th>{{ t('lbl.date') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in pagamentos.items %}
+        <tr>
+          <td><span class="fw-bold text-gold">{{ p.codigo }}</span></td>
+          <td>
+            <a href="{{ url_for('client.detalhe_corrida', codigo=p.corrida.codigo) }}" class="text-dark fw-bold">
+              #{{ p.corrida.codigo }}
+            </a>
+          </td>
+          <td><small class="badge bg-light text-dark border">{{ p.tipo }}</small></td>
+          <td><small>{{ p.metodo_label }}</small></td>
+          <td class="fw-bold">{{ formatar_moeda(p.valor) }}</td>
+          <td>
+            <span class="badge bg-{{ p.status_label[1] }} text-white px-3 py-2 rounded-pill">
+              {{ p.status_label[0] }}
+            </span>
+          </td>
+          <td class="small text-muted">
+            {{ p.pago_em.strftime('%d/%m/%Y %H:%M') if p.pago_em else p.created_at.strftime('%d/%m/%Y') }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pagamentos.pages > 1 %}
+<nav class="mt-4 d-flex justify-content-center">
+  <ul class="pagination">
+    {% if pagamentos.has_prev %}
+    <li class="page-item"><a class="page-link" href="?page={{ pagamentos.prev_num }}">«</a></li>
+    {% endif %}
+    {% for p in pagamentos.iter_pages() %}
+      {% if p %}
+      <li class="page-item {% if p == pagamentos.page %}active{% endif %}">
+        <a class="page-link" href="?page={{ p }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+    {% if pagamentos.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ pagamentos.next_num }}">»</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="text-center py-5">
+  <i class="bi bi-receipt fs-1 text-muted d-block mb-3"></i>
+  <p class="text-muted">{{ t('payments.empty') }}</p>
+  <a href="{{ url_for('client.agendar') }}" class="btn btn-gold">{{ t('btn.book') }}</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "panel_base.html" %}
+{% block title %}{{ t('tbl.code') }} #{{ ticket.codigo }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('client.tickets') }}" class="text-muted">{{ t('nav.profile') }}</a></li>
+<li class="breadcrumb-item active">#{{ ticket.codigo }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('client.tickets') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h4 class="fw-bold mb-0">
+        <span class="text-gold">#{{ ticket.codigo }}</span>
+        <span class="badge bg-{{ ticket.status_label[1] }} ms-2 fs-6">{{ ticket.status_label[0] }}</span>
+      </h4>
+      <p class="text-muted small mb-0">
+        <span class="badge bg-secondary bg-opacity-25 text-dark me-2">{{ ticket.categoria_label }}</span>
+        Aberto em {{ ticket.created_at.strftime('%d/%m/%Y às %H:%M') }}
+      </p>
+    </div>
+  </div>
+  {% if ticket.status not in ('resolvido', 'fechado') %}
+  <form method="POST" action="{{ url_for('client.fechar_ticket', codigo=ticket.codigo) }}"
+        onsubmit="return confirm('Confirma o fechamento deste ticket?')">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <button class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-x-circle me-1"></i>{{ t('ticket.close') }}
+    </button>
+  </form>
+  {% endif %}
+</div>
+
+{% if ticket.ride %}
+<div class="alert alert-secondary py-2 small mb-4 rounded-3">
+  <i class="bi bi-link-45deg me-1"></i>
+  {{ t('ticket.admin.related_ride') }}:
+  <a href="{{ url_for('client.detalhe_corrida', codigo=ticket.ride.codigo) }}" class="fw-bold">
+    #{{ ticket.ride.codigo }}
+  </a>
+  — {{ ticket.ride.origem_endereco[:40] }}...
+  <span class="badge bg-{{ ticket.ride.status_label[1] }} ms-2">{{ ticket.ride.status_label[0] }}</span>
+</div>
+{% endif %}
+
+<!-- Assunto -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-body px-4 py-3">
+    <p class="fw-bold mb-0 text-dark">{{ ticket.assunto }}</p>
+  </div>
+</div>
+
+<!-- Conversa -->
+<div class="d-flex flex-column gap-3 mb-4" id="conversaBox">
+  {% for msg in mensagens %}
+  <div class="d-flex {% if msg.is_admin %}justify-content-start{% else %}justify-content-end{% endif %}">
+    <div class="rounded-4 px-4 py-3 shadow-sm"
+         style="max-width:75%; {% if msg.is_admin %}background:#f8f9fa;border-left:4px solid var(--gold,#c8a84b){% else %}background:#fff3cd{% endif %}">
+      <div class="d-flex justify-content-between align-items-center mb-1 gap-4">
+        <span class="fw-bold small {% if msg.is_admin %}text-gold{% else %}text-dark{% endif %}">
+          {% if msg.is_admin %}<i class="bi bi-headset me-1"></i>Suporte{% else %}<i class="bi bi-person me-1"></i>Você{% endif %}
+        </span>
+        <span class="text-muted" style="font-size:.72rem">{{ msg.created_at.strftime('%d/%m %H:%M') }}</span>
+      </div>
+      <p class="mb-0 small" style="white-space:pre-wrap">{{ msg.mensagem }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Responder -->
+{% if ticket.status not in ('resolvido', 'fechado') %}
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="card-body px-4 py-3">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <label class="form-label fw-600 small">Sua resposta</label>
+      <textarea name="mensagem" class="form-control form-control-sa mb-3" rows="4"
+                placeholder="{{ t('ticket.reply.placeholder') }}" required></textarea>
+      <button type="submit" class="btn btn-gold">
+        <i class="bi bi-send me-1"></i>{{ t('ticket.reply.send') }}
+      </button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-secondary rounded-3 text-center">
+  <i class="bi bi-lock me-2"></i>{{ t('ticket.closed') }}
+  <a href="{{ url_for('client.novo_ticket') }}" class="alert-link ms-1">{{ t('ticket.new') }}</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // Scroll para o fim da conversa
+  const box = document.getElementById('conversaBox');
+  if (box) box.scrollTop = box.scrollHeight;
+</script>
+{% endblock %}

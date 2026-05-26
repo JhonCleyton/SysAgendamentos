@@ -1,0 +1,130 @@
+{% extends "panel_base.html" %}
+{% block title %}Pagamento PIX{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Pagamento PIX</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <h4 class="fw-bold mb-4"><i class="bi bi-qr-code text-gold me-2"></i>Pagar com PIX</h4>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-body px-4 py-4 text-center">
+        <!-- QR Code -->
+        {% if pagamento.pix_qr_code %}
+        <div class="mb-3">
+          <img src="data:image/png;base64,{{ pagamento.pix_qr_code }}"
+               class="img-fluid rounded-3 border" style="max-width:220px" alt="QR Code PIX"/>
+        </div>
+        {% else %}
+        <div class="bg-light rounded-3 d-flex align-items-center justify-content-center mx-auto mb-3"
+             style="width:220px;height:220px">
+          <i class="bi bi-qr-code text-muted" style="font-size:5rem"></i>
+        </div>
+        {% endif %}
+
+        <h5 class="fw-bold mb-1">{{ formatar_moeda(pagamento.valor) }}</h5>
+        <p class="text-muted small mb-3">Código de pagamento: <strong>{{ pagamento.codigo }}</strong></p>
+
+        <!-- PIX Copia e Cola -->
+        {% if pagamento.pix_copia_cola %}
+        <div class="mb-3">
+          <label class="form-label small fw-600">PIX Copia e Cola</label>
+          <div class="input-group">
+            <input type="text" class="form-control form-control-sa" id="pixCode"
+                   value="{{ pagamento.pix_copia_cola }}" readonly style="font-size:.8rem"/>
+            <button class="btn btn-gold" id="copiarPix">
+              <i class="bi bi-clipboard me-1"></i>Copiar
+            </button>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Steps -->
+        <div class="text-start bg-light rounded-3 p-3 mb-3">
+          <h6 class="fw-bold mb-2"><i class="bi bi-info-circle text-gold me-1"></i>Como pagar:</h6>
+          <ol class="small text-muted mb-0 ps-3">
+            <li class="mb-1">Abra o aplicativo do seu banco</li>
+            <li class="mb-1">Escolha pagar via PIX QR Code ou Copia e Cola</li>
+            <li class="mb-1">Escaneie o QR Code ou cole o código acima</li>
+            <li>Confirme o valor de <strong>{{ formatar_moeda(pagamento.valor) }}</strong></li>
+          </ol>
+        </div>
+
+        <!-- Expiração -->
+        <div class="alert alert-warning py-2 small text-center mb-3">
+          <i class="bi bi-clock me-1"></i>
+          Este código expira em <strong id="cronometro">30:00</strong>
+        </div>
+
+        <!-- Verificar pagamento -->
+        <button class="btn btn-gold w-100" id="verificarBtn"
+                data-url="{{ url_for('payment.verificar', pagamento_id=pagamento.id) }}">
+          <i class="bi bi-check-circle me-2"></i>Já Paguei — Verificar
+        </button>
+
+        <div id="statusMsg" class="mt-3"></div>
+      </div>
+    </div>
+
+    <div class="text-center">
+      <a href="{{ url_for('client.detalhe_corrida', codigo=pagamento.corrida.codigo) }}"
+         class="text-muted small">
+        <i class="bi bi-arrow-left me-1"></i>Voltar à corrida
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Cronômetro 30min
+let segundos = 1800;
+const cronEl = document.getElementById('cronometro');
+const interval = setInterval(() => {
+  segundos--;
+  if (segundos <= 0) { clearInterval(interval); cronEl.textContent = 'Expirado'; return; }
+  const m = Math.floor(segundos / 60).toString().padStart(2,'0');
+  const s = (segundos % 60).toString().padStart(2,'0');
+  cronEl.textContent = m + ':' + s;
+}, 1000);
+
+// Copiar PIX
+document.getElementById('copiarPix')?.addEventListener('click', function() {
+  navigator.clipboard.writeText(document.getElementById('pixCode').value);
+  this.innerHTML = '<i class="bi bi-check me-1"></i>Copiado!';
+  setTimeout(() => this.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copiar', 3000);
+});
+
+// Verificar pagamento
+const verificarBtn = document.getElementById('verificarBtn');
+verificarBtn.addEventListener('click', function() {
+  this.disabled = true;
+  this.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verificando...';
+  fetch(this.dataset.url)
+    .then(r => r.json())
+    .then(d => {
+      const msg = document.getElementById('statusMsg');
+      if (d.pago) {
+        msg.innerHTML = '<div class="alert alert-success"><i class="bi bi-check-circle me-2"></i>Pagamento confirmado! Redirecionando...</div>';
+        setTimeout(() => window.location.href = d.redirect, 2000);
+      } else {
+        msg.innerHTML = '<div class="alert alert-warning py-2 small"><i class="bi bi-clock me-1"></i>Pagamento ainda não confirmado. Aguarde alguns instantes.</div>';
+        this.disabled = false;
+        this.innerHTML = '<i class="bi bi-check-circle me-2"></i>Já Paguei — Verificar';
+      }
+    });
+});
+
+// Verificação automática a cada 15s
+setInterval(() => {
+  if (!verificarBtn.disabled) {
+    fetch(verificarBtn.dataset.url)
+      .then(r => r.json())
+      .then(d => { if (d.pago) window.location.href = d.redirect; });
+  }
+}, 15000);
+</script>
+{% endblock %}

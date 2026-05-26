@@ -1,0 +1,98 @@
+{% extends "panel_base.html" %}
+{% block title %}Cliente — {{ cliente.nome }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.clientes') }}" class="text-muted">Clientes</a></li>
+<li class="breadcrumb-item active">{{ cliente.nome_curto }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 text-center mb-4">
+      <div class="card-body py-4">
+        <div class="bg-gold rounded-circle d-flex align-items-center justify-content-center text-dark fw-bold mx-auto mb-3"
+             style="width:80px;height:80px;font-size:2rem">{{ cliente.nome[0].upper() }}</div>
+        <h5 class="fw-bold mb-1">{{ cliente.nome }}</h5>
+        <p class="text-muted small mb-2">{{ cliente.email }}</p>
+        <p class="small mb-3"><i class="bi bi-telephone text-gold me-1"></i>{{ cliente.telefone }}</p>
+        {% if cliente.cpf %}<p class="small text-muted mb-3">CPF: {{ cliente.cpf }}</p>{% endif %}
+        <span class="badge {% if cliente.ativo %}bg-success{% else %}bg-danger{% endif %} px-3 py-2 mb-3">
+          {% if cliente.ativo %}Ativo{% else %}Inativo{% endif %}
+        </span>
+        <div class="d-flex gap-2 justify-content-center mt-2">
+          <a href="{{ whatsapp_link(cliente.telefone) }}" target="_blank"
+             class="btn btn-sm" style="background:#25D366;color:#fff">
+            <i class="bi bi-whatsapp me-1"></i>WhatsApp
+          </a>
+          <form method="POST" action="{{ url_for('admin.toggle_cliente_ativo', user_id=cliente.id) }}"
+                onsubmit="return confirm('Confirmar?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="btn btn-sm btn-outline-{% if cliente.ativo %}danger{% else %}success{% endif %}">
+              {% if cliente.ativo %}Desativar{% else %}Ativar{% endif %}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body px-4 py-3">
+        <h6 class="fw-bold mb-3">Estatísticas</h6>
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Total de corridas</span>
+          <strong>{{ corridas | length }}</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Total pago</span>
+          <strong class="text-success">{{ formatar_moeda(total_pago) }}</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2 small">
+          <span class="text-muted">Cadastrado em</span>
+          <strong>{{ cliente.created_at.strftime('%d/%m/%Y') }}</strong>
+        </div>
+        <div class="d-flex justify-content-between small">
+          <span class="text-muted">Último login</span>
+          <strong>{{ cliente.ultimo_login.strftime('%d/%m/%Y') if cliente.ultimo_login else '—' }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 py-3 px-4">
+        <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-gold me-2"></i>Corridas do Cliente</h6>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sa mb-0">
+          <thead>
+            <tr><th>Código</th><th>Tipo</th><th>Destino</th><th>Valor</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for c in corridas %}
+            <tr>
+              <td><span class="fw-bold text-gold">#{{ c.codigo }}</span></td>
+              <td><small class="badge bg-light text-dark border">{{ c.tipo_label }}</small></td>
+              <td class="small text-muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.destino_endereco }}</td>
+              <td class="fw-bold small">{{ formatar_moeda(c.valor_total) }}</td>
+              <td>
+                <span class="badge bg-{{ c.status_label[1] }} bg-opacity-10 text-{{ c.status_label[1] }}">
+                  {{ c.status_label[0] }}
+                </span>
+              </td>
+              <td>
+                <a href="{{ url_for('admin.detalhe_corrida', codigo=c.codigo) }}" class="btn btn-sm btn-outline-secondary">
+                  <i class="bi bi-eye"></i>
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-4">Nenhuma corrida.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

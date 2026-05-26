@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+{% block title %}Política de Privacidade{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <h1 class="fw-bold mb-1">Política de <span class="text-gold">Privacidade</span></h1>
+      <p class="text-muted small mb-4">
+        Última atualização: Abril de 2025 &mdash;
+        Em conformidade com a <strong>Lei Geral de Proteção de Dados (LGPD — Lei nº 13.709/2018)</strong>.
+      </p>
+
+      <!-- Índice rápido -->
+      <div class="card border-0 bg-light rounded-4 mb-4 px-4 py-3 small">
+        <strong class="d-block mb-2">Índice</strong>
+        <div class="row">
+          <div class="col-sm-6">
+            <a href="#s1" class="text-muted text-decoration-none d-block">1. Quem somos (Controlador)</a>
+            <a href="#s2" class="text-muted text-decoration-none d-block">2. Dados coletados</a>
+            <a href="#s3" class="text-muted text-decoration-none d-block">3. Finalidade e base legal</a>
+            <a href="#s4" class="text-muted text-decoration-none d-block">4. Como usamos seus dados</a>
+            <a href="#s5" class="text-muted text-decoration-none d-block">5. Compartilhamento com terceiros</a>
+            <a href="#s6" class="text-muted text-decoration-none d-block">6. Transferência internacional</a>
+          </div>
+          <div class="col-sm-6">
+            <a href="#s7" class="text-muted text-decoration-none d-block">7. Retenção e exclusão</a>
+            <a href="#s8" class="text-muted text-decoration-none d-block">8. Segurança da informação</a>
+            <a href="#s9" class="text-muted text-decoration-none d-block">9. Cookies e rastreamento</a>
+            <a href="#s10" class="text-muted text-decoration-none d-block">10. Seus direitos (LGPD)</a>
+            <a href="#s11" class="text-muted text-decoration-none d-block">11. Menores de idade</a>
+            <a href="#s12" class="text-muted text-decoration-none d-block">12. Alterações e contato</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body px-4 py-4" style="line-height:1.9">
+
+          <!-- 1 -->
+          <h5 class="fw-bold" id="s1">1. Quem Somos — Controlador dos Dados</h5>
+          <p class="text-muted">
+            O <strong>{{ g_nome_empresa }}</strong> é o controlador dos dados pessoais coletados nesta plataforma,
+            nos termos do Art. 5º, VI da LGPD. Somos responsáveis pelas decisões referentes ao tratamento das
+            informações dos nossos usuários e clientes.
+          </p>
+          <p class="text-muted mb-0">
+            <strong>Encarregado de Dados (DPO):</strong>
+            <a href="mailto:{{ g_email_contato }}">{{ g_email_contato }}</a>
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 2 -->
+          <h5 class="fw-bold" id="s2">2. Quais Dados Coletamos</h5>
+          <p class="text-muted">Coletamos apenas os dados estritamente necessários à prestação dos serviços:</p>
+
+          <h6 class="fw-semibold mt-3">2.1 Dados fornecidos diretamente por você</h6>
+          <ul class="text-muted">
+            <li><strong>Identificação:</strong> nome completo, CPF (quando exigido para emissão de recibo), data de nascimento;</li>
+            <li><strong>Contato:</strong> endereço de e-mail, número de telefone/WhatsApp;</li>
+            <li><strong>Endereços:</strong> endereços de origem e destino inseridos nos agendamentos;</li>
+            <li><strong>Credenciais:</strong> senha (armazenada com criptografia hash — nunca em texto puro);</li>
+            <li><strong>Comunicações:</strong> mensagens enviadas via nossa Central de Mensagens ou tickets de suporte.</li>
+          </ul>
+
+          <h6 class="fw-semibold mt-3">2.2 Dados coletados automaticamente</h6>
+          <ul class="text-muted">
+            <li><strong>Dados de acesso:</strong> endereço IP, tipo de navegador, sistema operacional, páginas visitadas e horário de acesso (logs de servidor);</li>
+            <li><strong>Dados de localização:</strong> coordenadas geográficas durante rastreamento ao vivo de corridas (apenas quando autorizado e com o serviço ativo);</li>
+            <li><strong>Cookies de sessão:</strong> necessários para manter o usuário autenticado e proteger contra CSRF.</li>
+          </ul>
+
+          <h6 class="fw-semibold mt-3">2.3 Dados de pagamento</h6>
+          <p class="text-muted">
+            Dados de cartão de crédito/débito são processados diretamente pela <strong>Stripe</strong> e
+            <strong>nunca transitam ou são armazenados</strong> em nossos servidores. Guardamos apenas o status
+            da transação, valor e método de pagamento.
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 3 -->
+          <h5 class="fw-bold" id="s3">3. Finalidade e Base Legal do Tratamento</h5>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered small text-muted">
+              <thead class="table-light">
+                <tr>
+                  <th>Finalidade</th>
+                  <th>Base Legal (LGPD)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Criação e gestão de conta de usuário</td><td>Art. 7º, V — Execução de contrato</td></tr>
+                <tr><td>Agendamento e confirmação de corridas</td><td>Art. 7º, V — Execução de contrato</td></tr>
+                <tr><td>Processamento de pagamentos</td><td>Art. 7º, V — Execução de contrato</td></tr>
+                <tr><td>Envio de comprovantes e notificações por e-mail/WhatsApp</td><td>Art. 7º, V — Execução de contrato</td></tr>
+                <tr><td>Rastreamento ao vivo da corrida</td><td>Art. 7º, I — Consentimento explícito</td></tr>
+                <tr><td>Melhorias no serviço e análise de uso</td><td>Art. 7º, IX — Legítimo interesse</td></tr>
+                <tr><td>Cumprimento de obrigações legais (fiscal, contábil)</td><td>Art. 7º, II — Obrigação legal</td></tr>
+                <tr><td>Prevenção de fraudes e segurança</td><td>Art. 7º, IX — Legítimo interesse</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <hr class="my-4"/>
+
+          <!-- 4 -->
+          <h5 class="fw-bold" id="s4">4. Como Usamos Seus Dados</h5>
+          <ul class="text-muted">
+            <li>Criação, autenticação e gerenciamento da sua conta;</li>
+            <li>Processamento, confirmação e acompanhamento dos seus agendamentos;</li>
+            <li>Envio de confirmações, lembretes e notificações de status por e-mail e WhatsApp;</li>
+            <li>Emissão de recibos e comprovantes de pagamento;</li>
+            <li>Atendimento ao cliente via Central de Suporte (tickets);</li>
+            <li>Rastreamento ao vivo da corrida contratada;</li>
+            <li>Aplicação de políticas de cancelamento e reembolso;</li>
+            <li>Análise estatística agregada (sem identificação individual) para melhoria do serviço;</li>
+            <li>Cumprimento de obrigações legais e regulatórias.</li>
+          </ul>
+          <p class="text-muted">
+            <strong>Seus dados não serão usados para publicidade de terceiros, criação de perfis comportamentais
+            ou qualquer finalidade além das listadas acima sem novo consentimento.</strong>
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 5 -->
+          <h5 class="fw-bold" id="s5">5. Compartilhamento com Terceiros</h5>
+          <p class="text-muted">Seus dados são compartilhados <strong>somente</strong> com os seguintes parceiros, na medida estritamente necessária:</p>
+          <div class="table-responsive">
+            <table class="table table-sm table-bordered small text-muted">
+              <thead class="table-light">
+                <tr><th>Parceiro</th><th>Finalidade</th><th>Dados compartilhados</th></tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Stripe</strong></td>
+                  <td>Processamento de pagamentos com cartão</td>
+                  <td>Dados de pagamento (gerenciados diretamente pelo Stripe)</td>
+                </tr>
+                <tr>
+                  <td><strong>WhatsApp / Meta</strong></td>
+                  <td>Envio de notificações e lembretes</td>
+                  <td>Número de telefone, nome e conteúdo da mensagem</td>
+                </tr>
+                <tr>
+                  <td><strong>Servidor de e-mail (SMTP)</strong></td>
+                  <td>Envio de confirmações e comprovantes</td>
+                  <td>E-mail, nome e conteúdo do e-mail</td>
+                </tr>
+                <tr>
+                  <td><strong>Provedor de hospedagem</strong></td>
+                  <td>Infraestrutura do sistema</td>
+                  <td>Todos os dados (armazenados de forma segura)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-muted">
+            <strong>Não vendemos, alugamos ou cedemos seus dados pessoais a nenhuma outra empresa ou pessoa física.</strong>
+            Qualquer compartilhamento futuro fora das categorias acima será precedido de novo consentimento explícito.
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 6 -->
+          <h5 class="fw-bold" id="s6">6. Transferência Internacional de Dados</h5>
+          <p class="text-muted">
+            Alguns de nossos parceiros (como Stripe e Meta/WhatsApp) têm infraestrutura nos Estados Unidos e
+            na União Europeia. Ao utilizar nossos serviços, você consente com a transferência internacional
+            de dados necessária para a operação dessas ferramentas. Todos os parceiros adotam medidas de
+            proteção equivalentes ou superiores às exigidas pela LGPD.
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 7 -->
+          <h5 class="fw-bold" id="s7">7. Retenção e Exclusão dos Dados</h5>
+          <p class="text-muted">Mantemos seus dados pelo tempo necessário para as finalidades descritas:</p>
+          <ul class="text-muted">
+            <li><strong>Dados de conta ativa:</strong> enquanto sua conta estiver ativa;</li>
+            <li><strong>Histórico de corridas e pagamentos:</strong> 5 anos após a última transação (obrigação fiscal e contábil);</li>
+            <li><strong>Logs de acesso:</strong> 6 meses (conforme Marco Civil da Internet — Lei nº 12.965/2014);</li>
+            <li><strong>Dados de localização (rastreamento):</strong> 90 dias após a corrida;</li>
+            <li><strong>Tickets de suporte:</strong> 2 anos após o encerramento.</li>
+          </ul>
+          <p class="text-muted">
+            Após o período de retenção, os dados são anonimizados ou excluídos de forma segura.
+            Você pode solicitar a exclusão antecipada dos seus dados pelo e-mail
+            <a href="mailto:{{ g_email_contato }}">{{ g_email_contato }}</a>, exceto quando houver
+            obrigação legal de retenção.
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 8 -->
+          <h5 class="fw-bold" id="s8">8. Segurança da Informação</h5>
+          <p class="text-muted">Adotamos as seguintes medidas técnicas e organizacionais para proteger seus dados:</p>
+          <ul class="text-muted">
+            <li><strong>Criptografia em trânsito:</strong> toda comunicação entre seu navegador e nossos servidores usa TLS/SSL (HTTPS);</li>
+            <li><strong>Hash de senhas:</strong> senhas armazenadas com bcrypt (função unidirecional — não é possível reverter);</li>
+            <li><strong>Proteção CSRF:</strong> tokens de segurança em todos os formulários;</li>
+            <li><strong>Controle de acesso:</strong> autenticação obrigatória para acesso a dados pessoais; separação de privilégios entre cliente e administrador;</li>
+            <li><strong>Backups regulares:</strong> cópias de segurança do banco de dados com retenção controlada;</li>
+            <li><strong>Monitoramento:</strong> logs de acesso e atividade auditados regularmente.</li>
+          </ul>
+          <p class="text-muted">
+            Em caso de incidente de segurança com potencial impacto aos titulares, notificaremos a
+            <strong>ANPD (Autoridade Nacional de Proteção de Dados)</strong> e os usuários afetados dentro
+            do prazo legal de 72 horas.
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 9 -->
+          <h5 class="fw-bold" id="s9">9. Cookies e Rastreamento</h5>
+          <p class="text-muted">Utilizamos os seguintes tipos de cookies:</p>
+          <ul class="text-muted">
+            <li>
+              <strong>Cookies essenciais (sessão):</strong> necessários para manter você autenticado e para
+              proteção contra CSRF. Não podem ser desativados sem comprometer o funcionamento do sistema.
+            </li>
+            <li>
+              <strong>Cookies de preferência:</strong> armazenam sua preferência de idioma. Podem ser
+              apagados a qualquer momento pelo navegador.
+            </li>
+          </ul>
+          <p class="text-muted">
+            Não utilizamos cookies de publicidade, rastreadores de terceiros (Google Analytics, Facebook Pixel
+            ou similares) nesta plataforma. Não há rastreamento comportamental para fins comerciais.
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 10 -->
+          <h5 class="fw-bold" id="s10">10. Seus Direitos como Titular (LGPD — Art. 18)</h5>
+          <p class="text-muted">Você tem os seguintes direitos garantidos por lei, que podem ser exercidos a qualquer momento:</p>
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 bg-light h-100">
+                <i class="bi bi-eye text-gold me-2"></i><strong>Acesso</strong>
+                <p class="small text-muted mb-0 mt-1">Confirmar se tratamos seus dados e obter cópia completa.</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 bg-light h-100">
+                <i class="bi bi-pencil text-gold me-2"></i><strong>Correção</strong>
+                <p class="small text-muted mb-0 mt-1">Solicitar a correção de dados incompletos, inexatos ou desatualizados.</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 bg-light h-100">
+                <i class="bi bi-trash text-gold me-2"></i><strong>Eliminação</strong>
+                <p class="small text-muted mb-0 mt-1">Solicitar a exclusão de dados tratados com base no consentimento.</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 bg-light h-100">
+                <i class="bi bi-box-arrow-right text-gold me-2"></i><strong>Portabilidade</strong>
+                <p class="small text-muted mb-0 mt-1">Receber seus dados em formato estruturado e legível por máquina.</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 bg-light h-100">
+                <i class="bi bi-x-circle text-gold me-2"></i><strong>Revogação do Consentimento</strong>
+                <p class="small text-muted mb-0 mt-1">Retirar o consentimento a qualquer momento, sem prejuízo do tratamento já realizado.</p>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="p-3 rounded-3 bg-light h-100">
+                <i class="bi bi-info-circle text-gold me-2"></i><strong>Informação</strong>
+                <p class="small text-muted mb-0 mt-1">Saber com quem compartilhamos seus dados e qual a base legal de cada tratamento.</p>
+              </div>
+            </div>
+          </div>
+          <p class="text-muted">
+            Para exercer qualquer um desses direitos, envie uma solicitação para
+            <a href="mailto:{{ g_email_contato }}"><strong>{{ g_email_contato }}</strong></a> identificando-se
+            e descrevendo o pedido. Responderemos em até <strong>15 dias úteis</strong>. Em caso de negativa
+            fundamentada, você poderá recorrer à <strong>ANPD</strong> (anpd.gov.br).
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 11 -->
+          <h5 class="fw-bold" id="s11">11. Menores de Idade</h5>
+          <p class="text-muted">
+            Nosso serviço não é destinado a menores de <strong>18 anos</strong>. Não coletamos intencionalmente
+            dados de menores. Se tomarmos conhecimento de que um menor forneceu dados sem consentimento dos
+            responsáveis, excluiremos essas informações imediatamente. Caso identifique essa situação, entre em
+            contato pelo e-mail <a href="mailto:{{ g_email_contato }}">{{ g_email_contato }}</a>.
+          </p>
+
+          <hr class="my-4"/>
+
+          <!-- 12 -->
+          <h5 class="fw-bold" id="s12">12. Alterações nesta Política e Contato</h5>
+          <p class="text-muted">
+            Esta Política de Privacidade pode ser atualizada periodicamente para refletir mudanças legais,
+            operacionais ou de serviço. Alterações relevantes serão comunicadas por e-mail com pelo menos
+            <strong>7 dias de antecedência</strong>. A data da última atualização será sempre indicada no topo
+            desta página. O uso continuado do serviço após as alterações implica concordância com a nova versão.
+          </p>
+          <p class="text-muted mb-0">
+            <strong>Dúvidas, solicitações ou reclamações:</strong><br>
+            E-mail: <a href="mailto:{{ g_email_contato }}" class="text-gold fw-bold">{{ g_email_contato }}</a><br>
+            WhatsApp: <a href="{{ g_whatsapp_link }}" target="_blank" class="text-gold fw-bold">{{ g_whatsapp }}</a><br>
+            ANPD: <a href="https://www.gov.br/anpd" target="_blank" class="text-muted">www.gov.br/anpd</a>
+          </p>
+
+        </div>
+      </div>
+
+      <div class="text-center text-muted small mb-5">
+        <a href="{{ url_for('main.termos') }}" class="text-muted me-3">Termos de Uso</a>
+        <a href="{{ url_for('main.contato') }}" class="text-muted">Fale Conosco</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

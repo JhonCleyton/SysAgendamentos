@@ -1,0 +1,118 @@
+{% extends "panel_base.html" %}
+{% block title %}Gerenciar Corridas{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Corridas</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-car-front text-gold me-2"></i>Gerenciar Corridas</h4>
+  <a href="{{ url_for('admin.novo_agendamento') }}" class="btn btn-gold">
+    <i class="bi bi-calendar-plus me-1"></i>Novo Agendamento
+  </a>
+</div>
+
+<!-- Filtros -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-body py-3 px-4">
+    <form method="GET" class="row g-2 align-items-end">
+      <div class="col-sm-3">
+        <label class="form-label small fw-600 mb-1">Buscar</label>
+        <input type="text" name="busca" class="form-control form-control-sa"
+               placeholder="Código, cliente, endereço..." value="{{ busca }}"/>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small fw-600 mb-1">Tipo</label>
+        <select name="tipo" class="form-select form-control-sa">
+          <option value="">Todos</option>
+          <option value="urbano" {% if tipo=='urbano' %}selected{% endif %}>Urbano</option>
+          <option value="viagem" {% if tipo=='viagem' %}selected{% endif %}>Viagem</option>
+          <option value="turistico" {% if tipo=='turistico' %}selected{% endif %}>Turístico</option>
+        </select>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small fw-600 mb-1">Status</label>
+        <select name="status" class="form-select form-control-sa">
+          <option value="">Todos</option>
+          {% for s in ['agendado','confirmado','em_andamento','concluido','cancelado'] %}
+          <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-3 d-flex gap-2">
+        <button type="submit" class="btn btn-gold">Filtrar</button>
+        <a href="{{ url_for('admin.corridas') }}" class="btn btn-outline-secondary">Limpar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table table-sa mb-0">
+      <thead>
+        <tr>
+          <th>Código</th><th>Cliente</th><th>Tipo</th><th>Origem → Destino</th>
+          <th>Data</th><th>Valor</th><th>Status</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in corridas.items %}
+        <tr>
+          <td><span class="fw-bold text-gold">#{{ c.codigo }}</span></td>
+          <td>
+            {% if c.cliente %}
+            <div class="fw-600 small">{{ c.cliente.nome_curto }}</div>
+            <div class="text-muted" style="font-size:.75rem">{{ c.cliente.telefone }}</div>
+            {% else %}
+            <div class="fw-600 small">{{ c.cliente_nome_avulso or '—' }} <span class="badge bg-warning text-dark" style="font-size:.6rem">avulso</span></div>
+            {% if c.cliente_telefone_avulso %}<div class="text-muted" style="font-size:.75rem">{{ c.cliente_telefone_avulso }}</div>{% endif %}
+            {% endif %}
+          </td>
+          <td><small class="badge bg-light text-dark border">{{ c.tipo_label }}</small></td>
+          <td class="small text-muted" style="max-width:200px">
+            <div class="text-truncate"><i class="bi bi-circle-fill text-success me-1" style="font-size:.4rem"></i>{{ c.origem_endereco }}</div>
+            <div class="text-truncate"><i class="bi bi-circle-fill text-danger me-1" style="font-size:.4rem"></i>{{ c.destino_endereco }}</div>
+          </td>
+          <td class="small text-nowrap">{{ c.agendada_para.strftime('%d/%m/%y %H:%M') if c.agendada_para else '—' }}</td>
+          <td class="fw-bold small">{{ formatar_moeda(c.valor_total) }}</td>
+          <td>
+            <span class="badge bg-{{ c.status_label[1] }} text-white px-2 py-1 rounded-pill">
+              {{ c.status_label[0] }}
+            </span>
+          </td>
+          <td>
+            <a href="{{ url_for('admin.detalhe_corrida', codigo=c.codigo) }}"
+               class="btn btn-sm btn-outline-secondary">
+              <i class="bi bi-eye"></i>
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">Nenhuma corrida encontrada.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if corridas.pages > 1 %}
+<nav class="mt-4 d-flex justify-content-center">
+  <ul class="pagination">
+    {% if corridas.has_prev %}
+    <li class="page-item"><a class="page-link" href="?page={{ corridas.prev_num }}&status={{ status }}&tipo={{ tipo }}&busca={{ busca }}">«</a></li>
+    {% endif %}
+    {% for p in corridas.iter_pages() %}
+      {% if p %}
+      <li class="page-item {% if p == corridas.page %}active{% endif %}">
+        <a class="page-link" href="?page={{ p }}&status={{ status }}&tipo={{ tipo }}&busca={{ busca }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+    {% if corridas.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ corridas.next_num }}&status={{ status }}&tipo={{ tipo }}&busca={{ busca }}">»</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "panel_base.html" %}
+{% block title %}Aguardando Início — #{{ corrida.codigo }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Rastreamento</li>{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-5">
+  <div class="col-md-6 text-center">
+    <div class="mb-4">
+      <i class="bi bi-clock-history text-gold" style="font-size:4rem"></i>
+    </div>
+    <h4 class="fw-bold mb-2">Corrida ainda não iniciada</h4>
+    <p class="text-muted mb-4">
+      O rastreamento ao vivo estará disponível quando a corrida
+      <strong>#{{ corrida.codigo }}</strong> for iniciada pelo motorista.
+    </p>
+
+    <div class="card border-0 shadow-sm rounded-4 mb-4 text-start">
+      <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-muted small">Status atual</span>
+          {% set sl = corrida.status_label %}
+          <span class="badge bg-{{ sl[1] }}">{{ sl[0] }}</span>
+        </div>
+        {% if corrida.agendada_para %}
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-muted small">Horário agendado</span>
+          <strong>{{ corrida.agendada_para.strftime('%d/%m/%Y às %H:%M') }}</strong>
+        </div>
+        {% endif %}
+        <div class="d-flex justify-content-between align-items-start">
+          <span class="text-muted small">Destino</span>
+          <span class="small fw-600 text-end" style="max-width:60%">{{ corrida.destino_endereco }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-2 justify-content-center flex-wrap">
+      <a href="{{ url_for('client.detalhe_corrida', codigo=corrida.codigo) }}"
+         class="btn btn-gold px-4">
+        <i class="bi bi-arrow-left me-2"></i>Ver Detalhes
+      </a>
+      <button onclick="location.reload()" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-clockwise me-2"></i>Atualizar
+      </button>
+    </div>
+
+    <p class="text-muted small mt-4">
+      <i class="bi bi-info-circle me-1"></i>
+      Esta página será atualizada automaticamente a cada 30 segundos.
+    </p>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+setTimeout(() => location.reload(), 30000);
+</script>
+{% endblock %}

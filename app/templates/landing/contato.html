@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.contact') }}{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="text-center mb-5" data-aos="fade-up">
+    <h1 class="section-title">{{ t('contact.title') }}</h1>
+    <div class="section-divider mx-auto"></div>
+  </div>
+  <div class="row g-5 justify-content-center">
+    <div class="col-lg-5" data-aos="fade-right">
+      <h5 class="fw-bold mb-4">{{ t('ct.info_title') }}</h5>
+      <div class="d-flex flex-column gap-4">
+        {% if g_telefone %}
+        <div class="d-flex gap-3 align-items-center">
+          <div class="bg-gold rounded-3 d-flex align-items-center justify-content-center text-dark"
+               style="width:48px;height:48px;flex-shrink:0"><i class="bi bi-telephone fs-5"></i></div>
+          <div>
+            <div class="fw-bold">{{ t('ct.phone_lbl') }}</div>
+            <a href="tel:{{ g_telefone }}" class="text-muted text-decoration-none">{{ g_telefone }}</a>
+          </div>
+        </div>
+        {% endif %}
+        {% if g_whatsapp %}
+        <div class="d-flex gap-3 align-items-center">
+          <div class="rounded-3 d-flex align-items-center justify-content-center text-white"
+               style="width:48px;height:48px;flex-shrink:0;background:#25D366"><i class="bi bi-whatsapp fs-5"></i></div>
+          <div>
+            <div class="fw-bold">WhatsApp</div>
+            <a href="{{ g_whatsapp_link }}" target="_blank" class="text-muted text-decoration-none">{{ g_whatsapp }}</a>
+          </div>
+        </div>
+        {% endif %}
+        {% if g_email_contato %}
+        <div class="d-flex gap-3 align-items-center">
+          <div class="bg-gold rounded-3 d-flex align-items-center justify-content-center text-dark"
+               style="width:48px;height:48px;flex-shrink:0"><i class="bi bi-envelope fs-5"></i></div>
+          <div>
+            <div class="fw-bold">{{ t('ct.email_lbl') }}</div>
+            <a href="mailto:{{ g_email_contato }}" class="text-muted text-decoration-none">{{ g_email_contato }}</a>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+      <div class="mt-4">
+        <a href="{{ g_whatsapp_link }}" target="_blank"
+           class="btn btn-lg w-100" style="background:#25D366;color:#fff">
+          <i class="bi bi-whatsapp me-2"></i>{{ t('ct.wa_btn') }}
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-5" data-aos="fade-left">
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body px-4 py-4">
+          <h5 class="fw-bold mb-4">{{ t('ct.form_title') }}</h5>
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div class="mb-3">
+              <label class="form-label fw-600">{{ t('ct.name_lbl') }}</label>
+              <input type="text" name="nome" class="form-control form-control-sa" required/>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-600">{{ t('ct.email_lbl') }}</label>
+              <input type="email" name="email" class="form-control form-control-sa" required/>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-600">{{ t('ct.msg_lbl') }}</label>
+              <textarea name="mensagem" class="form-control form-control-sa" rows="4" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-gold w-100">
+              <i class="bi bi-send me-2"></i>{{ t('ct.send_btn') }}
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

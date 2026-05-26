@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.about') }}{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8 text-center mb-5" data-aos="fade-up">
+      <h1 class="section-title">{{ t('about.title') }} <span>{{ t('about.subtitle') }}</span></h1>
+      <div class="section-divider mx-auto"></div>
+    </div>
+  </div>
+  <div class="row g-5 align-items-center mb-5">
+    <div class="col-lg-6" data-aos="fade-right">
+      <img src="/static/card1.png"
+           class="img-fluid rounded-4 shadow-lg" alt="Táxi da Balada - Trancoso"/>
+    </div>
+    <div class="col-lg-6" data-aos="fade-left">
+      <h2 class="fw-bold mb-3">{{ t('about.h2') }}</h2>
+      <p class="text-muted">Taxi da Balada é um serviço de transporte profissional especializado em corridas urbanas, viagens intermunicipais e passeios turísticos.</p>
+      <p class="text-muted">Nosso compromisso é proporcionar pontualidade, segurança e conforto em cada viagem, com rastreamento ao vivo e comunicação direta pelo WhatsApp.</p>
+      <div class="row g-3 mt-2">
+        {% set feats = [('bi-shield-check',t('about.f1')),('bi-clock',t('about.f2')),('bi-star',t('about.f3')),('bi-whatsapp',t('about.f4'))] %}
+        {% for item in feats %}
+        <div class="col-6 d-flex align-items-center gap-2">
+          <i class="bi {{ item[0] }} text-gold fs-5"></i>
+          <span class="fw-600 small">{{ item[1] }}</span>
+        </div>
+        {% endfor %}
+      </div>
+      <a href="{{ url_for('client.agendar') }}" class="btn btn-gold mt-4 px-5">
+        <i class="bi bi-calendar-plus me-2"></i>{{ t('footer.book_now') }}
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

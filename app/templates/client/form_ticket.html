@@ -1,0 +1,87 @@
+{% extends "panel_base.html" %}
+{% block title %}{{ t('ticket.new') }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('client.tickets') }}" class="text-muted">{{ t('nav.profile') }}</a></li>
+<li class="breadcrumb-item active">{{ t('ticket.new') }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="d-flex align-items-center mb-4">
+      <a href="{{ url_for('client.tickets') }}" class="btn btn-sm btn-outline-secondary me-3">
+        <i class="bi bi-arrow-left"></i>
+      </a>
+      <div>
+        <h4 class="fw-bold mb-0"><i class="bi bi-headset text-gold me-2"></i>{{ t('ticket.form.title') }}</h4>
+        <p class="text-muted small mb-0">Nossa equipe responderá o mais breve possível.</p>
+      </div>
+    </div>
+
+    <div class="alert alert-info border-0 rounded-3 mb-4 small">
+      <i class="bi bi-info-circle me-1"></i>
+      Para cancelamentos e reembolsos, selecione a categoria <strong>Cancelamento / Reembolso</strong> e informe o código do agendamento.
+      Consulte também nossos <a href="{{ url_for('main.termos') }}" target="_blank" class="alert-link">Termos de Uso</a> para entender nossa política.
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body px-4 py-4">
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          {% if ride %}
+          <input type="hidden" name="ride_id" value="{{ ride.id }}"/>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('ticket.category') }} *</label>
+              <select name="categoria" class="form-select form-control-sa" required>
+                <option value="">Selecione...</option>
+                <option value="cancelamento">Cancelamento / Reembolso</option>
+                <option value="reagendamento">Reagendamento</option>
+                <option value="reclamacao">Reclamação</option>
+                <option value="elogio">Elogio</option>
+                <option value="duvida">Dúvida</option>
+                <option value="outro">Outro</option>
+              </select>
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('ticket.form.ride_opt') }}</label>
+              <select name="ride_id" class="form-select form-control-sa">
+                <option value="">{{ t('ticket.form.no_ride') }}</option>
+                {% for r in corridas %}
+                <option value="{{ r.id }}" {% if ride and ride.id == r.id %}selected{% endif %}>
+                  #{{ r.codigo }} — {{ r.origem_endereco[:30] }}... ({{ r.agendada_para.strftime('%d/%m/%Y') if r.agendada_para else 'S/ data' }})
+                </option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-600">{{ t('ticket.subject') }} *</label>
+              <input type="text" name="assunto" class="form-control form-control-sa" required
+                     placeholder="Descreva brevemente o problema ou dúvida..."
+                     maxlength="200"/>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label fw-600">Mensagem *</label>
+              <textarea name="mensagem" class="form-control form-control-sa" rows="6" required
+                        placeholder="Descreva com detalhes sua situação. Quanto mais informações, mais rápido poderemos ajudá-lo."></textarea>
+            </div>
+          </div>
+
+          <hr class="my-4"/>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-gold px-4">
+              <i class="bi bi-send me-1"></i>{{ t('ticket.form.submit') }}
+            </button>
+            <a href="{{ url_for('client.tickets') }}" class="btn btn-outline-secondary">{{ t('btn.cancel') }}</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

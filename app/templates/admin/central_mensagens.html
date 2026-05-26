@@ -1,0 +1,463 @@
+{% extends "panel_base.html" %}
+{% block title %}Central de Mensagens{% endblock %}
+
+{% block extra_css %}
+<style>
+.msg-hero { background:linear-gradient(135deg,#0f172a,#1e293b); color:#fff; border-radius:20px; padding:24px; }
+.msg-kpi { background:#fff; border:1px solid rgba(15,23,42,.08); border-radius:18px; padding:18px; height:100%; box-shadow:0 8px 24px rgba(15,23,42,.05); }
+.msg-kpi .icon { width:46px; height:46px; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; }
+.step-card { border:1px solid rgba(15,23,42,.08); border-radius:20px; box-shadow:0 10px 30px rgba(15,23,42,.05); }
+.step-title { display:flex; align-items:center; gap:10px; font-weight:700; margin-bottom:14px; }
+.step-index { width:30px; height:30px; border-radius:50%; background:#111827; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:.85rem; }
+.template-card { cursor:pointer; border:2px solid transparent; transition:.2s; border-radius:16px; }
+.template-card:hover, .template-card.selected { border-color:#f5c518; background:#fffbea; transform:translateY(-1px); }
+.preview-box { background:#f8fafc; border:1px solid #dbe2ea; border-radius:16px; padding:18px; white-space:pre-wrap; font-size:.93rem; min-height:160px; }
+.preview-box.whatsapp-preview { background:#e9f5e1; border-color:#25d366; font-family:monospace; }
+.canal-badge-wpp { background:#25d366; color:#fff; border-radius:20px; padding:2px 10px; font-size:.75rem; }
+.canal-badge-email { background:#4361ee; color:#fff; border-radius:20px; padding:2px 10px; font-size:.75rem; }
+.canal-badge-ambos { background:linear-gradient(90deg,#25d366,#4361ee); color:#fff; border-radius:20px; padding:2px 10px; font-size:.75rem; }
+.hist-row td { font-size:.85rem; vertical-align:middle; }
+.var-pill { display:inline-block; background:#fff3cd; border:1px solid #ffc107; border-radius:12px; padding:4px 10px; font-size:.75rem; cursor:pointer; margin:2px; }
+.var-pill:hover { background:#ffc107; }
+.nav-tabs .nav-link { color:#555; border-radius:999px; }
+.nav-tabs .nav-link.active { color:#1a1a2e; font-weight:600; background:#fff3cd; border-color:#ffe69c; }
+.recent-client-btn { text-align:left; border-radius:12px; }
+.upload-box { border:1px dashed #cbd5e1; border-radius:16px; padding:16px; background:#f8fafc; }
+.history-message { max-width:320px; }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Central de Mensagens</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="mb-0 fw-bold"><i class="bi bi-chat-dots-fill me-2 text-gold"></i>Central de Mensagens</h4>
+    <small class="text-muted">Envie mensagens profissionais via WhatsApp e E-mail</small>
+  </div>
+  <span class="badge bg-success fs-6">{{ historico|length }} enviadas</span>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% for cat, msg in messages %}
+    <div class="alert alert-{{ cat }} alert-dismissible fade show">{{ msg }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+  {% endfor %}
+{% endwith %}
+
+<div class="msg-hero mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-lg-8">
+      <h5 class="fw-bold mb-2">Comunicação centralizada, simples e profissional</h5>
+      <p class="mb-0 text-white-50">Escolha o canal, selecione o destinatário, use um modelo pronto e revise a prévia antes de enviar. Também é possível anexar uma imagem para WhatsApp e e-mail.</p>
+    </div>
+    <div class="col-lg-4">
+      <div class="row g-2">
+        <div class="col-6">
+          <div class="msg-kpi">
+            <div class="icon bg-success-subtle text-success mb-2"><i class="bi bi-send-check"></i></div>
+            <div class="small text-muted">Mensagens</div>
+            <div class="fw-bold fs-5">{{ historico|length }}</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="msg-kpi">
+            <div class="icon bg-primary-subtle text-primary mb-2"><i class="bi bi-people"></i></div>
+            <div class="small text-muted">Clientes ativos</div>
+            <div class="fw-bold fs-5">{{ clientes|length }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mb-4" id="msgTabs">
+  <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-enviar"><i class="bi bi-send me-1"></i>Nova Mensagem</a></li>
+  <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-historico"><i class="bi bi-clock-history me-1"></i>Histórico <span class="badge bg-secondary ms-1">{{ historico|length }}</span></a></li>
+</ul>
+
+<div class="tab-content">
+<div class="tab-pane fade show active" id="tab-enviar">
+<form method="POST" action="{{ url_for('admin.enviar_mensagem_manual') }}" id="formMsg" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+  <input type="hidden" name="template_id" id="hiddenTemplateId" value="personalizada"/>
+
+  <div class="row g-4">
+    <div class="col-lg-5">
+      <div class="card step-card mb-3">
+        <div class="card-body">
+          <div class="step-title"><span class="step-index">1</span><span>Escolha o canal de envio</span></div>
+          <p class="text-muted small mb-3">Defina se a mensagem será enviada por WhatsApp, e-mail ou pelos dois canais.</p>
+          <div class="d-flex gap-2 flex-wrap">
+            <input type="radio" class="btn-check" name="canal" id="cWpp" value="whatsapp" checked/>
+            <label class="btn btn-outline-success" for="cWpp"><i class="bi bi-whatsapp me-1"></i>WhatsApp</label>
+
+            <input type="radio" class="btn-check" name="canal" id="cEmail" value="email"/>
+            <label class="btn btn-outline-primary" for="cEmail"><i class="bi bi-envelope me-1"></i>E-mail</label>
+
+            <input type="radio" class="btn-check" name="canal" id="cAmbos" value="ambos"/>
+            <label class="btn btn-outline-warning" for="cAmbos"><i class="bi bi-broadcast me-1"></i>Ambos</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card step-card mb-3">
+        <div class="card-body">
+          <div class="step-title"><span class="step-index">2</span><span>Escolha quem vai receber</span></div>
+          <p class="text-muted small mb-3">Você pode enviar para um cliente específico, para todos os clientes ativos ou para um contato avulso.</p>
+          <div class="mb-2">
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="destinatario_tipo" id="dInd" value="individual" checked/>
+              <label class="form-check-label" for="dInd">Cliente específico</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="destinatario_tipo" id="dTodos" value="todos"/>
+              <label class="form-check-label" for="dTodos">Todos os clientes</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="destinatario_tipo" id="dAvulso" value="avulso"/>
+              <label class="form-check-label" for="dAvulso">Contato avulso</label>
+            </div>
+          </div>
+
+          <div id="boxIndividual">
+            <select name="destinatario_id" class="form-select" id="selectCliente">
+              <option value="">— Selecione um cliente —</option>
+              {% for c in clientes %}
+              <option value="{{ c.id }}" data-nome="{{ c.nome }}">{{ c.nome }} — {{ c.telefone or c.email or 'Sem contato' }}</option>
+              {% endfor %}
+            </select>
+            {% if clientes_recentes %}
+            <div class="mt-3">
+              <div class="small text-muted fw-semibold mb-2">Clientes recentes</div>
+              <div class="d-grid gap-2">
+                {% for c in clientes_recentes %}
+                <button type="button" class="btn btn-light border recent-client-btn" data-recente-id="{{ c.id }}">
+                  <div class="fw-semibold">{{ c.nome }}</div>
+                  <div class="small text-muted">{{ c.telefone or c.email or 'Sem contato' }}</div>
+                </button>
+                {% endfor %}
+              </div>
+            </div>
+            {% endif %}
+          </div>
+
+          <div id="boxAvulso" style="display:none">
+            <input type="text" name="nome_avulso" class="form-control mb-2" placeholder="Nome do destinatário"/>
+            <input type="text" name="contato_avulso" class="form-control" placeholder="Telefone ou E-mail"/>
+          </div>
+
+          <div id="boxTodos" style="display:none">
+            <div class="alert alert-warning mb-0 py-2 mt-2">
+              <i class="bi bi-exclamation-triangle me-1"></i>
+              Serão enviadas mensagens para <strong>{{ clientes|length }} clientes</strong> ativos.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card step-card mb-3">
+        <div class="card-body">
+          <div class="step-title"><span class="step-index">3</span><span>Dados dinâmicos e imagem</span></div>
+          <p class="text-muted small mb-3">Preencha apenas os campos que quiser usar no modelo. Eles serão substituídos automaticamente na prévia e no envio.</p>
+          <div class="row g-2">
+            <div class="col-6"><input type="text" name="var_data" class="form-control form-control-sm" placeholder="📅 Data (ex: 25/04/2026)"/></div>
+            <div class="col-6"><input type="text" name="var_hora" class="form-control form-control-sm" placeholder="🕐 Hora (ex: 14:30)"/></div>
+            <div class="col-6"><input type="text" name="var_valor" class="form-control form-control-sm" placeholder="💰 Valor (ex: 150,00)"/></div>
+            <div class="col-6"><input type="text" name="var_codigo" class="form-control form-control-sm" placeholder="🆔 Código corrida"/></div>
+            <div class="col-12"><input type="text" name="var_origem" class="form-control form-control-sm" placeholder="📍 Origem"/></div>
+            <div class="col-12"><input type="text" name="var_destino" class="form-control form-control-sm" placeholder="🏁 Destino"/></div>
+            <div class="col-12"><input type="text" name="var_link" class="form-control form-control-sm" placeholder="🔗 Link"/></div>
+            <div class="col-12 mt-2">
+              <div class="upload-box">
+                <label for="imagemInput" class="form-label fw-semibold mb-1">Imagem opcional</label>
+                <input type="file" name="imagem" id="imagemInput" class="form-control" accept=".png,.jpg,.jpeg,.gif,.webp,image/*"/>
+                <div class="form-text">Se enviada por WhatsApp, a imagem vai com legenda. No e-mail, será anexada.</div>
+                <div id="imagePreviewBox" class="mt-3" style="display:none">
+                  <img id="imagePreview" alt="Prévia da imagem" class="img-fluid rounded border" style="max-height:200px"/>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="col-lg-7">
+      <div class="card step-card mb-3">
+        <div class="card-body">
+          <div class="step-title"><span class="step-index">4</span><span>Escolha um modelo pronto</span></div>
+          <p class="text-muted small mb-3">Os modelos abaixo ajudam usuários leigos a não esquecer informações importantes. Você pode editar livremente antes do envio.</p>
+
+          {% for categoria, tmpls in templates_por_cat.items() %}
+          <div class="mb-3">
+            <div class="text-muted small fw-semibold mb-2 text-uppercase">{{ categoria }}</div>
+            <div class="d-flex flex-wrap gap-2">
+              {% for t in tmpls %}
+              <div class="template-card card p-2 px-3 {% if t.id == 'personalizada' %}selected{% endif %}"
+                   data-id="{{ t.id }}"
+                   data-wpp="{{ t.whatsapp | e }}"
+                   data-email="{{ t.email | e }}"
+                   data-assunto="{{ t.assunto | e }}"
+                   style="font-size:.82rem;max-width:220px">
+                <div class="fw-semibold">{{ t.nome }}</div>
+                <div class="mt-1">
+                  {% for canal in t.canais %}
+                    {% if canal == 'whatsapp' %}<span class="canal-badge-wpp">WPP</span>{% endif %}
+                    {% if canal == 'email' %}<span class="canal-badge-email">Email</span>{% endif %}
+                  {% endfor %}
+                </div>
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card step-card mb-3">
+        <div class="card-body">
+          <div class="step-title"><span class="step-index">5</span><span>Revise e personalize o conteúdo</span></div>
+
+          <div id="boxAssunto" style="display:none" class="mb-2">
+            <label for="inputAssunto" class="form-label small text-muted">Assunto do e-mail</label>
+            <input type="text" name="assunto" id="inputAssunto" class="form-control form-control-sm" placeholder="Assunto do e-mail"/>
+          </div>
+
+          <label for="textoCorpo" class="form-label small text-muted">Mensagem</label>
+          <textarea name="corpo" id="textoCorpo" class="form-control mb-2" rows="8"
+                    placeholder="Escreva sua mensagem aqui ou selecione um modelo acima..."></textarea>
+
+          <div class="mb-2">
+            <small class="text-muted">Clique para inserir variável:</small><br>
+            <span class="var-pill" onclick="inserirVar('{nome}')">nome</span>
+            <span class="var-pill" onclick="inserirVar('{nome_empresa}')">nome_empresa</span>
+            <span class="var-pill" onclick="inserirVar('{data}')">data</span>
+            <span class="var-pill" onclick="inserirVar('{hora}')">hora</span>
+            <span class="var-pill" onclick="inserirVar('{valor}')">valor</span>
+            <span class="var-pill" onclick="inserirVar('{codigo}')">codigo</span>
+            <span class="var-pill" onclick="inserirVar('{origem}')">origem</span>
+            <span class="var-pill" onclick="inserirVar('{destino}')">destino</span>
+            <span class="var-pill" onclick="inserirVar('{link}')">link</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card step-card mb-3">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="step-title mb-0"><span class="step-index">6</span><span>Pré-visualização final</span></div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="atualizarPreview()">
+              <i class="bi bi-eye me-1"></i>Atualizar Preview
+            </button>
+          </div>
+          <div class="small text-muted mb-3">Confira como a mensagem ficará antes de disparar. Para e-mail, esta prévia mostra o conteúdo principal.</div>
+          <div class="preview-box whatsapp-preview" id="previewBox">Selecione um modelo ou escreva sua mensagem...</div>
+        </div>
+      </div>
+
+      <div class="d-grid gap-2">
+        <button type="submit" class="btn btn-gold btn-lg" onclick="return confirmarEnvio()">
+          <i class="bi bi-send-fill me-2"></i>Enviar Mensagem
+        </button>
+        <div class="small text-muted text-center">Antes do envio em massa, o sistema pedirá confirmação.</div>
+      </div>
+
+    </div>
+  </div>
+</form>
+</div>
+
+<div class="tab-pane fade" id="tab-historico">
+  <div class="card step-card">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-dark">
+          <tr>
+            <th>Data/Hora</th>
+            <th>Destinatário</th>
+            <th>Canal</th>
+            <th>Modelo</th>
+            <th>Mensagem</th>
+            <th class="text-center">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in historico %}
+          <tr class="hist-row">
+            <td class="text-muted text-nowrap">{{ h.enviado_em.strftime('%d/%m %H:%M') }}</td>
+            <td>
+              <div class="fw-semibold">{{ h.destinatario_nome }}</div>
+              <small class="text-muted">{{ h.destinatario_contato }}</small>
+            </td>
+            <td>
+              {% if h.canal == 'whatsapp' %}<span class="canal-badge-wpp">WhatsApp</span>
+              {% elif h.canal == 'email' %}<span class="canal-badge-email">E-mail</span>
+              {% else %}<span class="canal-badge-ambos">Ambos</span>{% endif %}
+            </td>
+            <td><small>{{ h.template_nome or '—' }}</small></td>
+            <td class="history-message">
+              <small class="text-truncate d-block" style="max-width:280px" title="{{ h.corpo }}">
+                {{ h.corpo[:80] }}{% if h.corpo|length > 80 %}...{% endif %}
+              </small>
+            </td>
+            <td class="text-center">
+              {% if h.status == 'enviado' %}
+                <span class="badge bg-success">Enviado</span>
+              {% else %}
+                <span class="badge bg-danger" title="{{ h.erro_msg }}">Erro</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-center text-muted py-5">Nenhuma mensagem enviada ainda.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const msgTemplates = {{ templates | tojson }};
+
+// Seleção de template
+document.querySelectorAll('.template-card').forEach(card => {
+  card.addEventListener('click', function() {
+    document.querySelectorAll('.template-card').forEach(c => c.classList.remove('selected'));
+    this.classList.add('selected');
+    const id = this.dataset.id;
+    document.getElementById('hiddenTemplateId').value = id;
+    const canal = document.querySelector('input[name=canal]:checked').value;
+    const tmpl = msgTemplates.find(t => t.id === id);
+    if (tmpl) {
+      const corpo = canal === 'email' ? (tmpl.email || tmpl.whatsapp) : tmpl.whatsapp;
+      document.getElementById('textoCorpo').value = corpo || '';
+      if (tmpl.assunto && canal !== 'whatsapp') {
+        document.getElementById('inputAssunto').value = tmpl.assunto;
+      }
+    }
+    atualizarPreview();
+  });
+});
+
+// Alternar canal
+document.querySelectorAll('input[name=canal]').forEach(r => {
+  r.addEventListener('change', function() {
+    const isEmail = this.value === 'email';
+    const isAmbos = this.value === 'ambos';
+    document.getElementById('boxAssunto').style.display = (isEmail || isAmbos) ? 'block' : 'none';
+    const id = document.getElementById('hiddenTemplateId').value;
+    const tmpl = msgTemplates.find(t => t.id === id);
+    if (tmpl) {
+      const corpo = (isEmail || isAmbos) ? (tmpl.email || tmpl.whatsapp) : tmpl.whatsapp;
+      document.getElementById('textoCorpo').value = corpo || '';
+      if ((isEmail || isAmbos) && tmpl.assunto) {
+        document.getElementById('inputAssunto').value = tmpl.assunto;
+      }
+    }
+    const box = document.getElementById('previewBox');
+    box.classList.toggle('whatsapp-preview', this.value === 'whatsapp');
+    atualizarPreview();
+  });
+});
+
+// Alternar destinatário
+document.querySelectorAll('input[name=destinatario_tipo]').forEach(r => {
+  r.addEventListener('change', function() {
+    document.getElementById('boxIndividual').style.display = this.value === 'individual' ? 'block' : 'none';
+    document.getElementById('boxAvulso').style.display = this.value === 'avulso' ? 'block' : 'none';
+    document.getElementById('boxTodos').style.display = this.value === 'todos' ? 'block' : 'none';
+    atualizarPreview();
+  });
+});
+
+document.querySelectorAll('[data-recente-id]').forEach(btn => {
+  btn.addEventListener('click', function() {
+    document.getElementById('dInd').checked = true;
+    document.getElementById('boxIndividual').style.display = 'block';
+    document.getElementById('boxAvulso').style.display = 'none';
+    document.getElementById('boxTodos').style.display = 'none';
+    document.getElementById('selectCliente').value = this.dataset.recenteId;
+    atualizarPreview();
+  });
+});
+
+document.getElementById('selectCliente').addEventListener('change', atualizarPreview);
+
+document.getElementById('imagemInput').addEventListener('change', function() {
+  const file = this.files && this.files[0];
+  const box = document.getElementById('imagePreviewBox');
+  const img = document.getElementById('imagePreview');
+  if (!file) {
+    box.style.display = 'none';
+    img.src = '';
+    return;
+  }
+  img.src = URL.createObjectURL(file);
+  box.style.display = 'block';
+});
+
+// Inserir variável no cursor
+function inserirVar(v) {
+  const el = document.getElementById('textoCorpo');
+  const s = el.selectionStart, e = el.selectionEnd;
+  el.value = el.value.substring(0, s) + v + el.value.substring(e);
+  el.selectionStart = el.selectionEnd = s + v.length;
+  el.focus();
+  atualizarPreview();
+}
+
+// Preview ao vivo
+function atualizarPreview() {
+  let texto = document.getElementById('textoCorpo').value;
+  const tipoDest = document.querySelector('input[name=destinatario_tipo]:checked').value;
+  let nome = '{nome}';
+  if (tipoDest === 'individual') {
+    nome = document.getElementById('selectCliente')?.selectedOptions[0]?.dataset.nome || '{nome}';
+  } else if (tipoDest === 'avulso') {
+    nome = document.querySelector('[name=nome_avulso]').value || '{nome}';
+  } else if (tipoDest === 'todos') {
+    nome = 'cliente';
+  }
+  const vars = {
+    nome, nome_empresa: '{{ g_nome_empresa }}',
+    data: document.querySelector('[name=var_data]').value || '{data}',
+    hora: document.querySelector('[name=var_hora]').value || '{hora}',
+    valor: document.querySelector('[name=var_valor]').value || '{valor}',
+    codigo: document.querySelector('[name=var_codigo]').value || '{codigo}',
+    origem: document.querySelector('[name=var_origem]').value || '{origem}',
+    destino: document.querySelector('[name=var_destino]').value || '{destino}',
+    link: document.querySelector('[name=var_link]').value || '{link}',
+    mensagem_personalizada: texto,
+    assunto_personalizado: document.getElementById('inputAssunto')?.value || '',
+  };
+  for (const [k, v] of Object.entries(vars)) {
+    texto = texto.replaceAll(`{${k}}`, v);
+  }
+  document.getElementById('previewBox').textContent = texto || 'Pré-visualização da mensagem...';
+}
+
+document.getElementById('textoCorpo').addEventListener('input', atualizarPreview);
+document.querySelectorAll('[name^=var_]').forEach(i => i.addEventListener('input', atualizarPreview));
+document.querySelector('[name=nome_avulso]').addEventListener('input', atualizarPreview);
+
+// Confirmação antes de enviar para todos
+function confirmarEnvio() {
+  const tipo = document.querySelector('input[name=destinatario_tipo]:checked').value;
+  if (tipo === 'todos') {
+    return confirm('⚠️ Isso enviará mensagens para TODOS os clientes ativos. Confirmar?');
+  }
+  return true;
+}
+
+atualizarPreview();
+</script>
+{% endblock %}

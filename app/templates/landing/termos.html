@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Termos de Uso e Política de Cancelamento{% endblock %}
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <h1 class="fw-bold mb-1">Termos de <span class="text-gold">Uso</span></h1>
+      <p class="text-muted small mb-4">Última atualização: Abril de 2025 &mdash; Leia atentamente antes de realizar um agendamento.</p>
+
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body px-4 py-4" style="line-height:1.9">
+
+          <h5 class="fw-bold">1. Aceite dos Termos</h5>
+          <p class="text-muted">Ao realizar um agendamento ou utilizar qualquer funcionalidade do <strong>{{ g_nome_empresa }}</strong>, você declara ter lido, compreendido e concordado integralmente com estes Termos de Uso e com nossa Política de Cancelamento e Reembolso. Caso não concorde, não efetue o agendamento.</p>
+
+          <hr class="my-4"/>
+          <h5 class="fw-bold">2. Serviços Prestados</h5>
+          <p class="text-muted">O {{ g_nome_empresa }} oferece serviços de transporte de passageiros nas modalidades: <strong>Corrida Urbana</strong>, <strong>Viagem Interestadual/Intermunicipal</strong> e <strong>Passeio Turístico</strong>. Dispomos de veículos de diferentes capacidades (de 1 a 46 passageiros), cujos preços variam conforme o tipo de veículo selecionado.</p>
+          <p class="text-muted">Os serviços são prestados mediante agendamento prévio e <strong>confirmação obrigatória via sinal (entrada)</strong>. O horário reservado é <strong>exclusivo</strong> para o cliente — o motorista estará disponível e comprometido apenas com aquela demanda, não podendo aceitar outros chamados no mesmo período.</p>
+
+          <hr class="my-4"/>
+          <h5 class="fw-bold">3. Reserva de Horário e Sinal Obrigatório</h5>
+          <p class="text-muted">Todo agendamento — independentemente da modalidade (urbano, viagem ou turístico) — <strong>exige o pagamento de um sinal (entrada)</strong> para que a reserva seja confirmada. Enquanto o sinal não for pago, o horário permanece pendente e pode ser liberado a outro cliente.</p>
+          <p class="text-muted">Ao pagar o sinal, o cliente reconhece que:</p>
+          <ul class="text-muted">
+            <li>O horário fica <strong>bloqueado exclusivamente</strong> para ele;</li>
+            <li>O motorista se comprometeu a estar disponível naquele horário, recusando outras demandas;</li>
+            <li>A desistência após confirmação <strong>gera prejuízo real ao motorista</strong>, justificando a aplicação de taxa de cancelamento conforme as regras abaixo.</li>
+          </ul>
+
+          <hr class="my-4"/>
+          <h5 class="fw-bold">4. Política de Cancelamento e Reembolso</h5>
+
+          <h6 class="fw-semibold mt-3">4.1 — Agendamentos não pagos</h6>
+          <p class="text-muted">Agendamentos que ainda não tiveram o sinal confirmado podem ser cancelados a qualquer momento <strong>sem qualquer custo</strong>.</p>
+
+          <h6 class="fw-semibold mt-3">4.2 — Cancelamento dentro de 2 horas após o pagamento (Direito de Arrependimento)</h6>
+          <p class="text-muted">O cliente poderá cancelar o agendamento <strong>sem incidência de multa</strong> dentro do prazo de <strong>2 (duas) horas</strong> após a confirmação do pagamento do sinal, conforme assegurado pelo Código de Defesa do Consumidor (Art. 49, CDC), <strong>desde que o horário do serviço seja superior a 24 horas a partir do cancelamento</strong>. Neste caso, o valor pago será devolvido integralmente.</p>
+
+          <h6 class="fw-semibold mt-3">4.3 — Cancelamento após 2 horas do pagamento</h6>
+          <p class="text-muted">Após o período de 2 horas mencionado acima, o cancelamento resultará na <strong>retenção do valor do sinal pago</strong>. Esse valor remunera o tempo de reserva do motorista e os custos administrativos decorrentes da indisponibilidade do veículo para outros clientes.</p>
+
+          <h6 class="fw-semibold mt-3">4.4 — Cancelamento próximo ao horário do serviço (menos de 4 horas)</h6>
+          <p class="text-muted">Cancelamentos realizados com <strong>menos de 4 (quatro) horas de antecedência</strong> em relação ao horário contratado sujeitam o cliente à retenção do <strong>valor total do serviço</strong>, sem direito a reembolso, em razão do prejuízo operacional causado ao motorista (deslocamento já realizado, disponibilidade bloqueada, impossibilidade de aceitar novos chamados).</p>
+
+          <h6 class="fw-semibold mt-3">4.5 — Não comparecimento (No-Show)</h6>
+          <p class="text-muted">Caso o cliente não apareça no local e horário combinados <strong>sem aviso prévio</strong>, o motorista aguardará por até <strong>15 (quinze) minutos</strong>. Após esse prazo, o serviço será encerrado como não realizado e o <strong>valor total será retido</strong>, sem direito a reembolso.</p>
+
+          <h6 class="fw-semibold mt-3">4.6 — Reagendamento</h6>
+          <p class="text-muted">O cliente poderá solicitar um reagendamento via <a href="{{ url_for('client.novo_ticket') }}">Central de Suporte</a>. O reagendamento está sujeito à disponibilidade e poderá ser realizado <strong>sem custo adicional</strong> caso solicitado com pelo menos <strong>4 horas de antecedência</strong>. Reagendamentos feitos com menos de 4 horas do horário original serão tratados como cancelamento tardio (cláusula 4.4) com possibilidade de negociação.</p>
+
+          <div class="alert alert-warning border-0 rounded-3 mt-3 small">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            <strong>Resumo da Política:</strong>
+            <table class="table table-sm mt-2 mb-0 bg-transparent">
+              <thead><tr><th>Situação</th><th>Taxa</th></tr></thead>
+              <tbody>
+                <tr><td>Sem pagamento</td><td class="text-success">Gratuito</td></tr>
+                <tr><td>Até 2h após pagamento (e &gt;24h do serviço)</td><td class="text-success">Gratuito (reembolso integral)</td></tr>
+                <tr><td>Após 2h do pagamento</td><td class="text-warning fw-bold">Retenção do sinal</td></tr>
+                <tr><td>Menos de 4h do serviço</td><td class="text-danger fw-bold">Retenção do valor total</td></tr>
+                <tr><td>Não comparecimento</td><td class="text-danger fw-bold">Retenção do valor total</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <hr class="my-4"/>
+          <h5 class="fw-bold">5. Contestação e Central de Suporte</h5>
+          <p class="text-muted">O cliente tem o direito de <strong>contestar qualquer taxa retida</strong> abrindo um chamado em nossa <a href="{{ url_for('client.novo_ticket') }}">Central de Suporte</a> (disponível na área do cliente). A equipe analisará o caso em até <strong>3 dias úteis</strong> e dará uma resposta fundamentada. Situações excepcionais (imprevistos, emergências, falha na prestação do serviço) serão avaliadas individualmente com critério de boa-fé.</p>
+          <p class="text-muted">Em caso de <strong>falha ou cancelamento por parte do motorista/prestador</strong>, o cliente terá direito ao <strong>reembolso integral</strong> do valor pago, independentemente do prazo.</p>
+
+          <hr class="my-4"/>
+          <h5 class="fw-bold">6. Direitos do Cliente</h5>
+          <ul class="text-muted">
+            <li>Receber o serviço no horário, local e veículo contratados;</li>
+            <li>Ser informado antecipadamente sobre qualquer alteração no serviço;</li>
+            <li>Ter seus dados pessoais protegidos conforme a LGPD (Lei 13.709/2018);</li>
+            <li>Contestar cobranças indevidas via Central de Suporte;</li>
+            <li>Receber comprovantes de pagamento e confirmação por e-mail;</li>
+            <li>Segurança e conforto durante o transporte.</li>
+          </ul>
+
+          <hr class="my-4"/>
+          <h5 class="fw-bold">7. Responsabilidades do Cliente</h5>
+          <ul class="text-muted">
+            <li>Fornecer informações corretas de origem, destino e horário;</li>
+            <li>Estar presente no local combinado no horário acordado;</li>
+            <li>Informar antecipadamente qualquer alteração ou impossibilidade de comparecimento;</li>
+            <li>Respeitar o motorista, os demais passageiros e o veículo;</li>
+            <li>Não transportar cargas ou materiais proibidos por lei.</li>
+          </ul>
+
+          <hr class="my-4"/>
+          <h5 class="fw-bold">8. Pagamentos</h5>
+          <p class="text-muted">Aceitamos <strong>PIX</strong>, <strong>cartão de crédito/débito</strong> e <strong>dinheiro</strong>. Pagamentos online são processados com segurança. O comprovante é enviado por e-mail após a confirmação. O saldo restante (quando aplicável) pode ser pago antes ou no dia do serviço.</p>
+
+          <hr class="my-4"/>
+          <h5 class="fw-bold">9. Alterações nos Termos</h5>
+          <p class="text-muted mb-0">Reservamo-nos o direito de atualizar estes termos a qualquer momento. Alterações relevantes serão comunicadas por e-mail com antecedência mínima de 7 dias. O uso continuado do serviço após as alterações implica concordância com os novos termos.</p>
+
+        </div>
+      </div>
+
+      <div class="text-center text-muted small mb-5">
+        Dúvidas? Entre em contato: <a href="mailto:{{ g_email_contato }}">{{ g_email_contato }}</a>
+        &nbsp;&middot;&nbsp;
+        <a href="{{ g_whatsapp_link }}" target="_blank">WhatsApp</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

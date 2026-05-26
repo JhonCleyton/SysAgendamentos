@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+{% block title %}{{ g_nome_empresa }}{% endblock %}
+{% block meta_desc %}{{ g_slogan }} — Corridas urbanas, viagens e passeios turísticos com segurança e conforto.{% endblock %}
+
+{% block content %}
+
+<!-- ══════════════════════════════════════════════════════
+     HERO CAROUSEL
+══════════════════════════════════════════════════════ -->
+<div id="heroCarousel" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="5500">
+  <div class="carousel-indicators">
+    {% for item in carousel %}
+    <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="{{ loop.index0 }}"
+            {% if loop.first %}class="active"{% endif %}></button>
+    {% else %}
+    <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active"></button>
+    <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1"></button>
+    <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2"></button>
+    {% endfor %}
+  </div>
+
+  <div class="carousel-inner">
+    {% if carousel %}
+      {% for item in carousel %}
+      <div class="carousel-item {% if loop.first %}active{% endif %}">
+        {% if item.is_youtube %}
+          <iframe src="{{ item.youtube_embed() }}" style="width:100%;height:92vh;border:0;" allowfullscreen></iframe>
+        {% elif item.is_video %}
+          <video autoplay muted loop playsinline>
+            <source src="{{ item.src }}" type="video/mp4"/>
+          </video>
+        {% else %}
+          <img src="{{ item.src }}" alt="{{ item.alt_text or item.titulo }}" loading="eager"/>
+        {% endif %}
+        <div class="carousel-overlay"></div>
+        <div class="carousel-caption-sa">
+          <h1 class="animate-in">{{ item.titulo }}</h1>
+          {% if item.descricao %}
+          <p class="animate-in delay-1">{{ item.descricao }}</p>
+          {% endif %}
+          <div class="animate-in delay-2 d-flex gap-3 justify-content-center flex-wrap">
+            <a href="{{ url_for('client.agendar') }}" class="btn btn-gold btn-lg px-5">
+              <i class="bi bi-calendar-check me-2"></i>
+{{ t('footer.book_now') }}
+            </a>
+            <a href="{{ g_whatsapp_link }}" target="_blank" class="btn btn-outline-light btn-lg px-4">
+              <i class="bi bi-whatsapp me-2"></i>WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <!-- Slides padrão quando não há mídia cadastrada -->
+      {% for slide in [
+        {'img': 'https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=1400',
+         'titulo': 'Transporte Seguro e Confiável',
+         'desc': 'Corridas urbanas, viagens e passeios turísticos com profissionalismo e pontualidade.'},
+        {'img': 'https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=1400',
+         'titulo': 'Viagens com Todo Conforto',
+         'desc': 'Viagens intermunicipais e interestaduais com veículos confortáveis e motoristas experientes.'},
+        {'img': 'https://images.unsplash.com/photo-1502920917128-1aa500764cbd?w=1400',
+         'titulo': 'Passeios Turísticos Exclusivos',
+         'desc': 'Explore os melhores pontos da sua cidade com nossos roteiros turísticos personalizados.'},
+      ] %}
+      <div class="carousel-item {% if loop.first %}active{% endif %}">
+        <img src="{{ slide.img }}" alt="{{ slide.titulo }}"/>
+        <div class="carousel-overlay"></div>
+        <div class="carousel-caption-sa">
+          <h1 class="animate-in">{{ slide.titulo }}</h1>
+          <p class="animate-in delay-1">{{ slide.desc }}</p>
+          <div class="animate-in delay-2 d-flex gap-3 justify-content-center flex-wrap">
+            <a href="{{ url_for('client.agendar') }}" class="btn btn-gold btn-lg px-5">
+              <i class="bi bi-calendar-check me-2"></i>{{ t('footer.book_now') }}
+            </a>
+            <a href="{{ g_whatsapp_link }}" target="_blank" class="btn btn-outline-light btn-lg px-4">
+              <i class="bi bi-whatsapp me-2"></i>WhatsApp
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+    <span class="carousel-control-prev-icon"></span>
+  </button>
+  <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+    <span class="carousel-control-next-icon"></span>
+  </button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════
+     COMO FUNCIONA
+══════════════════════════════════════════════════════ -->
+<section class="py-5 bg-light" style="position:relative;overflow:hidden">
+  <div style="position:absolute;top:-60px;right:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,180,0,.06),transparent 70%);pointer-events:none"></div>
+  <div class="container">
+    <div class="text-center mb-5" data-aos="fade-up">
+      <span class="badge bg-gold text-dark fw-bold mb-2 px-3 py-2" style="font-size:.8rem;border-radius:20px">COMO FUNCIONA</span>
+      <h2 class="section-title">{{ t('how.title') }}</h2>
+      <div class="section-divider mx-auto"></div>
+    </div>
+    <div class="row g-4 justify-content-center">
+      {% set steps = [
+        {'num':'1','icon':'bi-person-plus','title':t('how.s1_t'),'desc':t('how.s1_d')},
+        {'num':'2','icon':'bi-calendar-check','title':t('how.s2_t'),'desc':t('how.s2_d')},
+        {'num':'3','icon':'bi-credit-card','title':t('how.s3_t'),'desc':t('how.s3_d')},
+        {'num':'4','icon':'bi-geo-alt','title':t('how.s4_t'),'desc':t('how.s4_d')},
+      ] %}
+      {% for step in steps %}
+      <div class="col-sm-6 col-lg-3" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}">
+        <div class="how-step">
+          <div class="step-num">{{ step.num }}</div>
+          <i class="bi {{ step.icon }} fs-2 text-gold mb-3 d-block"></i>
+          <h5 class="fw-700">{{ step.title }}</h5>
+          <p class="text-muted small">{{ step.desc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+     SERVIÇOS
+══════════════════════════════════════════════════════ -->
+<section class="py-5" id="servicos" style="position:relative;overflow:hidden">
+  <div style="position:absolute;bottom:-80px;left:-80px;width:250px;height:250px;border-radius:50%;background:radial-gradient(circle,rgba(255,180,0,.04),transparent 70%);pointer-events:none"></div>
+  <div class="container">
+    <div class="text-center mb-5" data-aos="fade-up">
+      <span class="badge bg-gold text-dark fw-bold mb-2 px-3 py-2" style="font-size:.8rem;border-radius:20px">NOSSOS SERVIÇOS</span>
+      <h2 class="section-title">{{ t('idx.services_title') }}</h2>
+      <div class="section-divider mx-auto"></div>
+      <p class="text-muted mx-auto" style="max-width:560px">{{ t('idx.services_sub') }}</p>
+    </div>
+    <div class="row g-4">
+      {% if servicos %}
+        {% for s in servicos %}
+        <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 80 }}">
+          <div class="card-servico text-center p-4 h-100">
+            <div class="icon-box mb-3">
+              <i class="bi {{ s.icone }}"></i>
+            </div>
+            <h5 class="fw-bold mb-2">{{ s.nome }}</h5>
+            <p class="text-muted small mb-3">{{ s.descricao }}</p>
+            {% if s.exibir_valor and s.valor_base > 0 %}
+            <p class="text-gold fw-bold mb-3">{{ t('idx.from') }} {{ formatar_moeda(s.valor_base) }}</p>
+            {% endif %}
+            <a href="{{ url_for('client.agendar') }}?service_id={{ s.id }}&tipo={{ s.tipo }}"
+               class="btn btn-gold w-100">
+              <i class="bi bi-calendar-check me-1"></i>{{ t('idx.book_btn') }}
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        {% set fallback_cards = [
+          {'icon':'bi-car-front','nome':t('srv.urban'),'desc':t('how.s1_d'),'tipo':'urbano'},
+          {'icon':'bi-map','nome':t('srv.trip'),'desc':t('how.s2_d'),'tipo':'viagem'},
+          {'icon':'bi-camera','nome':t('srv.tourism'),'desc':t('how.s3_d'),'tipo':'turistico'},
+          {'icon':'bi-airplane','nome':'Transfer','desc':t('how.s4_d'),'tipo':'viagem'},
+        ] %}
+        {% for card in fallback_cards %}
+        <div class="col-md-6 col-lg-3" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 80 }}">
+          <div class="card-servico text-center p-4 h-100">
+            <div class="icon-box mb-3"><i class="bi {{ card.icon }}"></i></div>
+            <h5 class="fw-bold mb-2">{{ card.nome }}</h5>
+            <p class="text-muted small mb-3">{{ card.desc }}</p>
+            <a href="{{ url_for('client.agendar') }}?tipo={{ card.tipo }}" class="btn btn-gold w-100">
+              <i class="bi bi-calendar-check me-1"></i>{{ t('idx.book_btn') }}
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+    <div class="text-center mt-4">
+      <a href="{{ url_for('services.listar') }}" class="btn btn-outline-gold px-5">
+        {{ t('idx.see_all') }} <i class="bi bi-arrow-right ms-2"></i>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+     STATS
+══════════════════════════════════════════════════════ -->
+<section class="stats-section py-5" style="position:relative">
+  <div class="container">
+    <div class="row g-4 text-center">
+      {% set stats = [
+        {'num':'5.000+','label':t('stats.rides'),'icon':'bi-car-front'},
+        {'num':'98%','label':t('stats.satisfaction'),'icon':'bi-star'},
+        {'num':'24/7','label':t('stats.availability'),'icon':'bi-clock'},
+        {'num':'100%','label':t('stats.safety'),'icon':'bi-shield-check'},
+      ] %}
+      {% for stat in stats %}
+      <div class="col-6 col-md-3" data-aos="zoom-in" data-aos-delay="{{ loop.index0 * 100 }}">
+        <i class="bi {{ stat.icon }} text-gold fs-2 mb-2 d-block"></i>
+        <div class="stat-number">{{ stat.num }}</div>
+        <div class="text-muted small mt-1">{{ stat.label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+     DIFERENCIAIS
+══════════════════════════════════════════════════════ -->
+<section class="py-5 bg-light">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6" data-aos="fade-right">
+        <span class="badge bg-gold text-dark fw-bold mb-3">{{ t('why.badge') }}</span>
+        <h2 class="section-title text-start mb-1">{{ t('why.title') }}</h2>
+        <div class="section-divider" style="margin:1rem 0 1.5rem"></div>
+        <div class="d-flex flex-column gap-3">
+          {% set why_items = [
+            {'icon':'bi-shield-lock','title':t('why.i1_t'),'desc':t('why.i1_d')},
+            {'icon':'bi-clock-history','title':t('why.i2_t'),'desc':t('why.i2_d')},
+            {'icon':'bi-cash-coin','title':t('why.i3_t'),'desc':t('why.i3_d')},
+            {'icon':'bi-whatsapp','title':t('why.i4_t'),'desc':t('why.i4_d')},
+          ] %}
+          {% for item in why_items %}
+          <div class="d-flex gap-3 align-items-start">
+            <div class="flex-shrink-0 bg-gold rounded-3 d-flex align-items-center justify-content-center"
+                 style="width:48px;height:48px;font-size:1.3rem">
+              <i class="bi {{ item.icon }} text-dark"></i>
+            </div>
+            <div>
+              <h6 class="fw-bold mb-1">{{ item.title }}</h6>
+              <p class="text-muted small mb-0">{{ item.desc }}</p>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="col-lg-6" data-aos="fade-left">
+  <div class="position-relative">
+    <img src="/static/card1.png"
+         class="img-fluid rounded-4 shadow-lg" alt="Táxi da Balada Trancoso - Motorista Profissional"/>
+    
+    <div class="position-absolute bottom-0 start-0 m-3 bg-dark text-white rounded-3 p-3 shadow"
+         style="max-width:220px">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-star-fill text-gold"></i>
+        <span class="fw-bold">5.0 / 5.0</span>
+      </div>
+      <small class="text-white-50">Avaliação no Google</small>
+    </div>
+  </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+     DEPOIMENTOS
+══════════════════════════════════════════════════════ -->
+<section class="py-5" style="position:relative;overflow:hidden">
+  <div style="position:absolute;top:-40px;left:50%;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(255,180,0,.03),transparent 70%);pointer-events:none;transform:translateX(-50%)"></div>
+  <div class="container">
+    <div class="text-center mb-5" data-aos="fade-up">
+      <span class="badge bg-gold text-dark fw-bold mb-2 px-3 py-2" style="font-size:.8rem;border-radius:20px">DEPOIMENTOS</span>
+      <h2 class="section-title">{{ t('rev.title') }}</h2>
+      <div class="section-divider mx-auto"></div>
+    </div>
+    <div class="row g-4">
+      {% for dep in [
+        {'nome':'Ana Silva','texto':'Serviço impecável! Pontual, carro limpo e motorista muito educado. Já agendei mais três viagens.','nota':5},
+        {'nome':'Carlos Mendes','texto':'Usei para uma viagem longa e foi perfeito. Rastreamento ao vivo deu segurança para minha família.','nota':5},
+        {'nome':'Maria Fernanda','texto':'Passeio turístico maravilhoso! O motorista conhece todos os pontos e ainda deu dicas ótimas.','nota':5},
+      ] %}
+      <div class="col-md-4" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 100 }}">
+        <div class="card-testimonial h-100">
+          <div class="stars-gold mb-2">{% for i in range(dep.nota) %}★{% endfor %}</div>
+          <p class="text-muted mb-3">"{{ dep.texto }}"</p>
+          <div class="d-flex align-items-center gap-2 mt-auto">
+            <div class="bg-gold rounded-circle d-flex align-items-center justify-content-center text-dark fw-bold"
+                 style="width:40px;height:40px">{{ dep.nome[0] }}</div>
+            <strong>{{ dep.nome }}</strong>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════
+     CTA FINAL
+══════════════════════════════════════════════════════ -->
+<section class="py-5 text-white text-center" data-aos="fade-up" style="background:linear-gradient(135deg,#0D0D0D 0%,#1A1A1A 40%,#111 100%);position:relative;overflow:hidden">
+  <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(255,180,0,.06),transparent 60%);pointer-events:none"></div>
+  <div class="container py-4 position-relative">
+    <h2 class="display-5 fw-bold mb-3" style="letter-spacing:-.5px">{{ t('cta.title') }}</h2>
+    <p class="lead mb-4 mx-auto" style="max-width:540px;color:rgba(255,255,255,.6)">{{ t('cta.sub') }}</p>
+    <div class="d-flex gap-3 justify-content-center flex-wrap">
+      <a href="{{ url_for('auth.cadastro') }}" class="btn btn-gold btn-lg px-5">
+        <i class="bi bi-person-plus me-2"></i>{{ t('cta.btn_register') }}
+      </a>
+      <a href="{{ g_whatsapp_link }}" target="_blank" class="btn btn-outline-light btn-lg px-4">
+        <i class="bi bi-whatsapp me-2"></i>{{ t('cta.btn_whatsapp') }}
+      </a>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

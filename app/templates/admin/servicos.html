@@ -1,0 +1,61 @@
+{% extends "panel_base.html" %}
+{% block title %}Serviços{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Serviços</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-grid text-gold me-2"></i>Gerenciar Serviços</h4>
+  <a href="{{ url_for('admin.novo_servico') }}" class="btn btn-gold">
+    <i class="bi bi-plus me-1"></i>Novo Serviço
+  </a>
+</div>
+
+<div class="row g-4">
+  {% for s in servicos %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <div class="bg-gold rounded-2 d-flex align-items-center justify-content-center text-dark"
+                 style="width:40px;height:40px;font-size:1.2rem">
+              <i class="bi {{ s.icone }}"></i>
+            </div>
+            <div>
+              <h6 class="fw-bold mb-0">{{ s.nome }}</h6>
+              <small class="badge bg-light text-dark border">{{ s.tipo_label }}</small>
+            </div>
+          </div>
+          <span class="badge {% if s.ativo %}bg-success{% else %}bg-danger{% endif %} text-white">
+            {% if s.ativo %}Ativo{% else %}Inativo{% endif %}
+          </span>
+        </div>
+        <p class="text-muted small mb-2">{{ s.descricao }}</p>
+        <div class="row g-1 mb-2 small">
+          <div class="col-6"><span class="text-muted">Base:</span> <strong>{{ formatar_moeda(s.valor_base) }}</strong></div>
+          <div class="col-6"><span class="text-muted">Por km:</span> <strong>{{ formatar_moeda(s.valor_por_km) }}</strong></div>
+          {% if s.exige_entrada %}
+          <div class="col-12">
+            <span class="badge bg-warning text-dark">
+              <i class="bi bi-exclamation-circle me-1"></i>Exige entrada: {{ (s.percentual_entrada*100)|int }}%
+            </span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-footer bg-white border-0 px-4 pb-3 pt-0">
+        <a href="{{ url_for('admin.editar_servico', sid=s.id) }}" class="btn btn-sm btn-outline-gold w-100">
+          <i class="bi bi-pencil me-1"></i>Editar
+        </a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5">
+    <i class="bi bi-grid fs-1 text-muted d-block mb-3"></i>
+    <p class="text-muted">Nenhum serviço cadastrado.</p>
+    <a href="{{ url_for('admin.novo_servico') }}" class="btn btn-gold">Adicionar Serviço</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

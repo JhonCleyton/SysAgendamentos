@@ -1,0 +1,32 @@
+{% extends "emails/base_email.html" %}
+{% block email_title %}Agendamento Confirmado — #{{ corrida.codigo }}{% endblock %}
+{% block email_body %}
+<h2>Agendamento Recebido! 🎉</h2>
+<p>Olá, <strong>{{ usuario.nome_curto }}</strong>!</p>
+<p>Seu agendamento foi recebido com sucesso. Confirmaremos em breve.</p>
+
+<div class="info-box">
+  <p><strong>Código:</strong> #{{ corrida.codigo }}</p>
+  <p><strong>Tipo:</strong> {{ corrida.tipo_label }}</p>
+  <p><strong>Data/Hora:</strong> {{ corrida.agendada_para.strftime('%d/%m/%Y às %H:%M') if corrida.agendada_para else 'A combinar' }}</p>
+  <p><strong>Origem:</strong> {{ corrida.origem_endereco }}</p>
+  <p><strong>Destino:</strong> {{ corrida.destino_endereco }}</p>
+  {% if corrida.valor_total %}<p><strong>Valor Total:</strong> R$ {{ '%.2f'|format(corrida.valor_total) }}</p>{% endif %}
+</div>
+
+{% if corrida.sinal_entrada > 0 %}
+<div style="background:#fff3cd;border-radius:8px;padding:1rem;margin:1rem 0">
+  <p style="margin:0;color:#856404"><strong>💳 Entrada Necessária:</strong> R$ {{ '%.2f'|format(corrida.sinal_entrada) }}<br/>
+  Realize o pagamento para confirmar seu agendamento.</p>
+</div>
+{% endif %}
+
+<div style="text-align:center">
+  <a href="{{ url_for('client.detalhe_corrida', codigo=corrida.codigo, _external=True) }}" class="btn-email">
+    Ver Detalhes do Agendamento
+  </a>
+</div>
+<p style="text-align:center;margin-top:1rem">
+  Dúvidas? <a href="{{ g_whatsapp_link }}" style="color:#25D366;font-weight:600">Fale pelo WhatsApp</a>
+</p>
+{% endblock %}

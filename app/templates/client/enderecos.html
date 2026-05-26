@@ -1,0 +1,155 @@
+{% extends "panel_base.html" %}
+{% block title %}{{ t('addr.title') }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">{{ t('client.addresses') }}</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="fw-bold mb-0"><i class="bi bi-geo-alt text-gold me-2"></i>{{ t('addr.title') }}</h4>
+  <button class="btn btn-gold" data-bs-toggle="modal" data-bs-target="#modalEndereco">
+    <i class="bi bi-plus me-1"></i>{{ t('btn.add_address') }}
+  </button>
+</div>
+
+{% if enderecos %}
+<div class="row g-3">
+  {% for addr in enderecos %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div class="d-flex align-items-center gap-2">
+            <div class="bg-gold rounded-2 d-flex align-items-center justify-content-center text-dark"
+                 style="width:38px;height:38px;font-size:1.1rem">
+              <i class="bi {{ addr.icone }}"></i>
+            </div>
+            <h6 class="fw-bold mb-0">{{ addr.apelido }}</h6>
+          </div>
+          {% if addr.favorito %}
+          <span class="badge bg-warning text-dark"><i class="bi bi-star-fill me-1"></i>{{ t('addr.favorite') }}</span>
+          {% endif %}
+        </div>
+        <p class="text-muted small mb-2">{{ addr.endereco_completo }}</p>
+        {% if addr.cep %}
+        <p class="text-muted small mb-0"><i class="bi bi-mailbox me-1"></i>{{ t('addr.zip') }}: {{ addr.cep }}</p>
+        {% endif %}
+      </div>
+      <div class="card-footer bg-white border-0 px-4 pb-3 pt-0">
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('client.agendar') }}?origem={{ addr.endereco_completo }}"
+             class="btn btn-sm btn-outline-gold flex-fill">
+            <i class="bi bi-geo-alt me-1"></i>{{ t('btn.use_origin') }}
+          </a>
+          <form method="POST" action="{{ url_for('client.remover_endereco', addr_id=addr.id) }}"
+                onsubmit="return confirm('{{ t('addr.remove_confirm') }}')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="btn btn-sm btn-outline-danger">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <i class="bi bi-geo-alt fs-1 text-muted d-block mb-3"></i>
+  <p class="text-muted">{{ t('addr.empty') }}</p>
+</div>
+{% endif %}
+
+<!-- Modal Adicionar Endereço -->
+<div class="modal fade" id="modalEndereco" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content rounded-4 border-0">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">
+          <i class="bi bi-geo-alt-fill text-gold me-2"></i>{{ t('addr.modal_title') }}
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form method="POST" action="{{ url_for('client.adicionar_endereco') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <input type="hidden" name="lat" id="addrLat"/>
+        <input type="hidden" name="lng" id="addrLng"/>
+        <div class="modal-body px-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('addr.alias') }} *</label>
+              <input type="text" name="apelido" class="form-control form-control-sa"
+                     placeholder="Ex: Casa, Trabalho, Academia" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('addr.icon') }}</label>
+              <select name="icone" class="form-select form-control-sa">
+                <option value="bi-house">{{ t('addr.home') }}</option>
+                <option value="bi-briefcase">{{ t('addr.work') }}</option>
+                <option value="bi-heart">{{ t('addr.fav') }}</option>
+                <option value="bi-building">{{ t('addr.company') }}</option>
+                <option value="bi-geo-alt">{{ t('addr.place') }}</option>
+                <option value="bi-hospital">{{ t('addr.hospital') }}</option>
+                <option value="bi-mortarboard">{{ t('addr.school') }}</option>
+              </select>
+            </div>
+            <div class="col-md-8">
+              <label class="form-label fw-600">{{ t('addr.street') }} *</label>
+              <input type="text" name="logradouro" class="form-control form-control-sa"
+                     placeholder="Rua, Avenida, etc." required/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">{{ t('addr.number') }}</label>
+              <input type="text" name="numero" class="form-control form-control-sa" placeholder="123"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('addr.complement') }}</label>
+              <input type="text" name="complemento" class="form-control form-control-sa" placeholder="Apto, Bloco..."/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('addr.neighborhood') }}</label>
+              <input type="text" name="bairro" class="form-control form-control-sa"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('addr.city') }} *</label>
+              <input type="text" name="cidade" class="form-control form-control-sa" required/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-600">{{ t('addr.state') }}</label>
+              <input type="text" name="estado" class="form-control form-control-sa" maxlength="2" placeholder="SP"/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-600">{{ t('addr.zip') }}</label>
+              <input type="text" name="cep" class="form-control form-control-sa" placeholder="00000-000" id="cepInput"/>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ t('btn.cancel') }}</button>
+          <button type="submit" class="btn btn-gold px-4">
+            <i class="bi bi-check-circle me-1"></i>{{ t('addr.save') }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('cepInput').addEventListener('blur', function() {
+  const cep = this.value.replace(/\D/g,'');
+  if (cep.length !== 8) return;
+  fetch(`https://viacep.com.br/ws/${cep}/json/`)
+    .then(r => r.json())
+    .then(d => {
+      if (d.erro) return;
+      const form = this.closest('form');
+      form.querySelector('[name="logradouro"]').value = d.logradouro || '';
+      form.querySelector('[name="bairro"]').value = d.bairro || '';
+      form.querySelector('[name="cidade"]').value = d.localidade || '';
+      form.querySelector('[name="estado"]').value = d.uf || '';
+    });
+});
+</script>
+{% endblock %}

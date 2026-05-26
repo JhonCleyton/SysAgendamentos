@@ -1,0 +1,221 @@
+{% extends "panel_base.html" %}
+{% block title %}Documentação do Sistema{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Layout geral */
+.doc-wrapper { display: flex; gap: 0; min-height: calc(100vh - 120px); }
+
+/* Sumário lateral */
+.doc-toc {
+  width: 260px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 80px;
+  max-height: calc(100vh - 100px);
+  overflow-y: auto;
+  background: #f8f9fa;
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid #e9ecef;
+  align-self: flex-start;
+}
+.doc-toc h6 { font-size: .7rem; letter-spacing: 1px; text-transform: uppercase; color: #999; margin-bottom: 10px; }
+.doc-toc a { display: block; font-size: .82rem; color: #555; padding: 3px 6px; border-radius: 6px; text-decoration: none; margin-bottom: 2px; }
+.doc-toc a:hover { background: #e9ecef; color: #1a1a2e; }
+.doc-toc a.active { background: #fff3cd; color: #856404; font-weight: 600; }
+.doc-toc .toc-h3 { padding-left: 16px; font-size: .78rem; color: #888; }
+
+/* Conteúdo principal */
+.doc-content {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 60px 32px;
+}
+
+/* Tipografia do markdown */
+.doc-content h1 { font-size: 1.7rem; font-weight: 700; margin-bottom: 4px; color: #1a1a2e; padding-bottom: 12px; border-bottom: 2px solid #FFB400; }
+.doc-content h2 { font-size: 1.25rem; font-weight: 700; margin-top: 2.2rem; margin-bottom: 1rem; color: #1a1a2e; padding: 8px 14px; background: #fff8e1; border-left: 4px solid #FFB400; border-radius: 0 8px 8px 0; }
+.doc-content h3 { font-size: 1rem; font-weight: 700; margin-top: 1.5rem; margin-bottom: .6rem; color: #333; }
+.doc-content h4 { font-size: .9rem; font-weight: 600; margin-top: 1.2rem; color: #555; }
+.doc-content p { line-height: 1.75; color: #444; margin-bottom: .8rem; }
+.doc-content ul, .doc-content ol { padding-left: 1.4rem; line-height: 1.75; color: #444; margin-bottom: .8rem; }
+.doc-content li { margin-bottom: 3px; }
+
+/* Código */
+.doc-content code {
+  background: #f0f4f8;
+  color: #c7254e;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: .85em;
+  font-family: 'Fira Code', 'Consolas', monospace;
+}
+.doc-content pre {
+  background: #1e2130;
+  color: #c9d1d9;
+  padding: 16px 20px;
+  border-radius: 10px;
+  overflow-x: auto;
+  margin: 1rem 0;
+  font-size: .83rem;
+  line-height: 1.6;
+}
+.doc-content pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+
+/* Tabelas */
+.doc-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: .85rem;
+}
+.doc-content thead th {
+  background: #1a1a2e;
+  color: #FFB400;
+  padding: 8px 12px;
+  text-align: left;
+  font-weight: 600;
+}
+.doc-content tbody tr:nth-child(odd) { background: #f8f9fa; }
+.doc-content tbody tr:nth-child(even) { background: #fff; }
+.doc-content tbody tr:hover { background: #fff8e1; }
+.doc-content td, .doc-content th { padding: 7px 12px; border-bottom: 1px solid #e9ecef; vertical-align: top; }
+
+/* HR */
+.doc-content hr { border: none; border-top: 1px solid #e9ecef; margin: 2rem 0; }
+
+/* Blockquote */
+.doc-content blockquote {
+  border-left: 4px solid #FFB400;
+  background: #fff8e1;
+  padding: 10px 16px;
+  border-radius: 0 8px 8px 0;
+  margin: 1rem 0;
+  color: #555;
+}
+
+/* Botões de ação */
+.doc-actions { position: sticky; top: 80px; z-index: 10; background: white; padding: 8px 0 12px; margin-bottom: 16px; border-bottom: 1px solid #f0f0f0; display: flex; gap: 8px; align-items: center; }
+
+/* Busca */
+#docSearch { border-radius: 20px; padding: 6px 14px; font-size: .85rem; border: 1px solid #dee2e6; width: 260px; }
+.highlight-match { background: #fff176; border-radius: 3px; }
+
+/* Scrollbar do TOC */
+.doc-toc::-webkit-scrollbar { width: 4px; }
+.doc-toc::-webkit-scrollbar-track { background: transparent; }
+.doc-toc::-webkit-scrollbar-thumb { background: #dee2e6; border-radius: 2px; }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Documentação</li>
+{% endblock %}
+
+{% block content %}
+<div class="doc-actions">
+  <h5 class="mb-0 fw-bold me-3">
+    <i class="bi bi-book me-2 text-gold"></i>Documentação Técnica
+  </h5>
+  <input type="text" id="docSearch" placeholder="🔍 Buscar na documentação..." oninput="buscarDoc(this.value)"/>
+  <div class="ms-auto d-flex gap-2">
+    <button class="btn btn-sm btn-outline-secondary" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i>Imprimir
+    </button>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Voltar
+    </a>
+  </div>
+</div>
+
+<div class="doc-wrapper">
+  <!-- Sumário lateral -->
+  <div class="doc-toc d-none d-xl-block">
+    <h6><i class="bi bi-list-ul me-1"></i>Índice</h6>
+    <div id="tocLinks"></div>
+  </div>
+
+  <!-- Conteúdo -->
+  <div class="doc-content" id="docContent">
+    <!-- Markdown será renderizado aqui pelo marked.js -->
+  </div>
+</div>
+
+<!-- Conteúdo Markdown bruto (oculto) -->
+<script id="rawMarkdown" type="text/plain">{{ conteudo_md }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/marked@9.1.6/marked.min.js"></script>
+<script>
+// Renderiza markdown
+const rawMd = document.getElementById('rawMarkdown').textContent;
+const docContent = document.getElementById('docContent');
+
+marked.setOptions({ gfm: true, breaks: false });
+docContent.innerHTML = marked.parse(rawMd);
+
+// Gera sumário lateral com base nos headings
+function gerarTOC() {
+  const toc = document.getElementById('tocLinks');
+  const headings = docContent.querySelectorAll('h2, h3');
+  headings.forEach((h, i) => {
+    const id = `heading-${i}`;
+    h.id = id;
+    const link = document.createElement('a');
+    link.href = `#${id}`;
+    link.textContent = h.textContent.replace(/^#+\s*/, '');
+    if (h.tagName === 'H3') link.classList.add('toc-h3');
+    link.addEventListener('click', e => {
+      e.preventDefault();
+      h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    toc.appendChild(link);
+  });
+}
+gerarTOC();
+
+// Destaca link ativo ao rolar
+const tocLinks = document.querySelectorAll('.doc-toc a');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      tocLinks.forEach(l => l.classList.remove('active'));
+      const active = document.querySelector(`.doc-toc a[href="#${entry.target.id}"]`);
+      if (active) {
+        active.classList.add('active');
+        active.scrollIntoView({ block: 'nearest' });
+      }
+    }
+  });
+}, { rootMargin: '-80px 0px -70% 0px', threshold: 0 });
+
+document.querySelectorAll('#docContent h2, #docContent h3').forEach(h => observer.observe(h));
+
+// Busca no conteúdo
+function buscarDoc(termo) {
+  // Remove destaques anteriores
+  docContent.querySelectorAll('.highlight-match').forEach(el => {
+    el.outerHTML = el.textContent;
+  });
+  if (!termo || termo.length < 2) return;
+
+  const walker = document.createTreeWalker(docContent, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+
+  const re = new RegExp(`(${termo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+  nodes.forEach(node => {
+    if (!node.textContent.match(re)) return;
+    const span = document.createElement('span');
+    span.innerHTML = node.textContent.replace(re, '<mark class="highlight-match">$1</mark>');
+    node.parentNode.replaceChild(span, node);
+  });
+
+  // Scroll até primeiro resultado
+  const first = docContent.querySelector('.highlight-match');
+  if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+</script>
+{% endblock %}

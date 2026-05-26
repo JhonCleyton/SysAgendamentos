@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block email_title %}{{ g_nome_empresa }}{% endblock %}</title>
+  <style>
+    body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
+    table,td{mso-table-lspace:0pt;mso-table-rspace:0pt}
+    body{margin:0;padding:0;background:#EDEEF2;font-family:'Helvetica Neue',Arial,sans-serif}
+
+    /* ── Wrapper ── */
+    .ew{max-width:620px;margin:0 auto}
+
+    /* ── Header ── */
+    .eh{background:#111111;border-radius:16px 16px 0 0;overflow:hidden;text-align:center}
+    .eh-accent{height:5px;background:linear-gradient(90deg,#CC8800,#FFB400,#FFD966,#FFB400,#CC8800)}
+    .eh-inner{padding:32px 32px 28px}
+    .eh-icon{font-size:36px;display:block;margin-bottom:10px}
+    .eh-logo{color:#FFB400;font-size:22px;font-weight:800;letter-spacing:.6px;text-decoration:none;display:block}
+    .eh-tag{color:rgba(255,255,255,.45);font-size:12px;margin-top:6px;letter-spacing:.4px;text-transform:uppercase}
+
+    /* ── Body ── */
+    .eb{background:#FFFFFF;padding:40px 48px;color:#333;line-height:1.8}
+    .eb h2{color:#111;font-size:20px;font-weight:700;margin:0 0 24px;padding-bottom:16px;border-bottom:2px solid #F2F2F2}
+    .eb p{margin:0 0 16px;font-size:15px;color:#444}
+    .eb ul,.eb ol{margin:0 0 16px;padding-left:22px}
+    .eb li{margin-bottom:8px;font-size:15px;color:#444}
+    .eb strong{color:#111}
+    .eb a{color:#B8860B;text-decoration:none}
+
+    /* ── CTA Button ── */
+    .btn-email{display:inline-block;background:#FFB400;color:#111 !important;font-weight:700;font-size:15px;padding:14px 40px;border-radius:8px;text-decoration:none;margin:8px 0 24px;letter-spacing:.3px}
+
+    /* ── Greeting Box ── */
+    .greeting-box{background:#1A1A1A;border-left:4px solid #FFB400;border-radius:0 10px 10px 0;padding:18px 22px;margin:0 0 28px}
+    .greeting-box p{color:rgba(255,255,255,.88);margin:0;font-size:15px}
+    .greeting-box strong{color:#FFD966}
+
+    /* ── Info Box ── */
+    .info-box{background:#FFFDF0;border:1px solid #FFE066;border-left:4px solid #FFB400;border-radius:8px;padding:16px 20px;margin:20px 0}
+    .info-box p{margin:0;font-size:14px;color:#5A4800}
+    .info-box strong{color:#333}
+
+    /* ── Data Table ── */
+    .data-table{width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;border-radius:8px;overflow:hidden}
+    .data-table th{background:#F5F5F5;color:#666;font-weight:600;text-align:left;padding:11px 16px;border:1px solid #E8E8E8}
+    .data-table td{padding:11px 16px;border:1px solid #E8E8E8;color:#333}
+    .data-table tr:nth-child(even) td{background:#FAFAFA}
+    .data-table td:first-child{font-weight:600;color:#555;width:40%}
+
+    /* ── Divider ── */
+    .divider{border:none;border-top:1px solid #F0F0F0;margin:24px 0}
+
+    /* ── Footer ── */
+    .ef{background:#111111;border-radius:0 0 16px 16px;padding:28px 32px;text-align:center}
+    .ef-links{margin-bottom:14px}
+    .ef-links a{color:#FFB400;text-decoration:none;font-size:13px;margin:0 10px;font-weight:600}
+    .ef-info{color:rgba(255,255,255,.4);font-size:12px;margin:4px 0;line-height:1.6}
+    .ef-info a{color:rgba(255,255,255,.55);text-decoration:none}
+    .ef-notice{color:rgba(255,255,255,.2);font-size:11px;margin-top:14px;border-top:1px solid rgba(255,255,255,.08);padding-top:14px}
+
+    /* ── Status Badges ── */
+    .status-badge{display:inline-block;padding:4px 14px;border-radius:20px;font-size:13px;font-weight:600}
+    .status-agendado    {background:#E2E3E5;color:#383D41}
+    .status-confirmado  {background:#CCE5FF;color:#004085}
+    .status-em_andamento{background:#FFF3CD;color:#856404}
+    .status-concluido   {background:#D4EDDA;color:#155724}
+    .status-cancelado   {background:#F8D7DA;color:#721C24}
+  </style>
+</head>
+<body>
+<table width="100%" cellpadding="0" cellspacing="0" bgcolor="#EDEEF2" style="min-height:100vh;padding:32px 16px">
+  <tr><td align="center">
+    <div class="ew">
+
+      <!-- Header -->
+      <div class="eh">
+        <div class="eh-accent"></div>
+        <div class="eh-inner">
+          <span class="eh-icon">🚕</span>
+          <span class="eh-logo">{{ g_nome_empresa }}</span>
+          <div class="eh-tag">{{ g_slogan }}</div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="eb">
+        {% block email_body %}{% endblock %}
+      </div>
+
+      <!-- Footer -->
+      <div class="ef">
+        <div class="ef-links">
+          {% if g_instagram %}<a href="{{ g_instagram }}">📸 Instagram</a>{% endif %}
+          {% if g_facebook %}<a href="{{ g_facebook }}">👍 Facebook</a>{% endif %}
+          {% if g_whatsapp_link %}<a href="{{ g_whatsapp_link }}">💬 WhatsApp</a>{% endif %}
+        </div>
+        <p class="ef-info">{{ g_nome_empresa }}{% if g_telefone %} &bull; {{ g_telefone }}{% endif %}</p>
+        {% if g_email_contato %}
+        <p class="ef-info"><a href="mailto:{{ g_email_contato }}">{{ g_email_contato }}</a></p>
+        {% endif %}
+        <p class="ef-notice">Este e-mail foi enviado automaticamente pelo sistema.<br>Por favor, não responda diretamente a esta mensagem.</p>
+      </div>
+
+    </div>
+  </td></tr>
+</table>
+</body>
+</html>

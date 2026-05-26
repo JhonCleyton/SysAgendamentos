@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ servico.nome }}{% endblock %}
+{% block meta_desc %}{{ servico.descricao }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-5">
+    <div class="col-lg-7" data-aos="fade-right">
+      <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">Início</a></li>
+          <li class="breadcrumb-item"><a href="{{ url_for('services.listar') }}">Serviços</a></li>
+          <li class="breadcrumb-item active">{{ servico.nome }}</li>
+        </ol>
+      </nav>
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div class="bg-gold rounded-3 d-flex align-items-center justify-content-center text-dark"
+             style="width:64px;height:64px;font-size:1.8rem">
+          <i class="bi {{ servico.icone }}"></i>
+        </div>
+        <div>
+          <h1 class="fw-bold mb-0 fs-2">{{ servico.nome }}</h1>
+          <span class="badge bg-warning text-dark">{{ servico.tipo_label }}</span>
+        </div>
+      </div>
+      <p class="text-muted fs-5 mb-4">{{ servico.descricao }}</p>
+
+      {% if servico.roteiro %}
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body px-4 py-3">
+          <h6 class="fw-bold mb-2"><i class="bi bi-map text-gold me-2"></i>Roteiro / Descrição Detalhada</h6>
+          <p class="text-muted mb-0" style="white-space:pre-line">{{ servico.roteiro }}</p>
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="row g-3 mb-4">
+        {% for item in [
+          ('bi-clock','Disponibilidade','24 horas, 7 dias'),
+          ('bi-people','Passageiros','Até 7 pessoas'),
+          ('bi-shield-check','Segurança','Motorista verificado'),
+          ('bi-geo-alt','Rastreamento','Ao vivo via app'),
+        ] %}
+        <div class="col-6">
+          <div class="d-flex gap-2 align-items-center">
+            <i class="bi {{ item[0] }} text-gold fs-5"></i>
+            <div>
+              <div class="fw-600 small">{{ item[1] }}</div>
+              <div class="text-muted small">{{ item[2] }}</div>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Card de preço e agendamento -->
+    <div class="col-lg-5" data-aos="fade-left">
+      <div class="card border-0 shadow-lg rounded-4 sticky-top" style="top:100px">
+        <div class="card-body px-4 py-4">
+          {% if servico.exibir_valor %}
+          <h5 class="fw-bold mb-3">Valor do Serviço</h5>
+          {% if servico.valor_base > 0 %}
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Valor base</span>
+            <strong>{{ formatar_moeda(servico.valor_base) }}</strong>
+          </div>
+          {% endif %}
+          {% if servico.valor_por_km > 0 %}
+          <div class="d-flex justify-content-between mb-2">
+            <span class="text-muted">Por quilômetro</span>
+            <strong>{{ formatar_moeda(servico.valor_por_km) }}</strong>
+          </div>
+          {% endif %}
+          {% if servico.valor_por_hora > 0 %}
+          <div class="d-flex justify-content-between mb-3">
+            <span class="text-muted">Por hora (espera)</span>
+            <strong>{{ formatar_moeda(servico.valor_por_hora) }}</strong>
+          </div>
+          {% endif %}
+          {% else %}
+          <h5 class="fw-bold mb-3">Valor do Serviço</h5>
+          <div class="alert alert-info py-2 small">
+            <i class="bi bi-info-circle me-1"></i>Entre em contato para consultar valores.
+          </div>
+          {% endif %}
+          {% if servico.exige_entrada %}
+          <div class="alert alert-warning py-2 small">
+            <i class="bi bi-exclamation-circle me-1"></i>
+            Exige pagamento de entrada: <strong>{{ (servico.percentual_entrada*100)|int }}%</strong>
+          </div>
+          {% endif %}
+
+          <!-- Calculadora rápida -->
+          <div class="mb-3 mt-3 pt-3 border-top">
+            <label class="form-label fw-600 small">Estimar valor (informe a distância)</label>
+            <div class="input-group">
+              <input type="number" id="distEst" class="form-control form-control-sa"
+                     placeholder="km" min="1" step="1"/>
+              <span class="input-group-text">km</span>
+            </div>
+            <div class="mt-2 small text-center" id="estimativa" style="display:none">
+              Estimativa: <strong class="text-gold" id="estimVal">—</strong>
+            </div>
+          </div>
+
+          <a href="{{ url_for('client.agendar') }}?service_id={{ servico.id }}"
+             class="btn btn-gold w-100 py-2 fw-bold">
+            <i class="bi bi-calendar-check me-2"></i>Agendar Este Serviço
+          </a>
+          <a href="{{ g_whatsapp_link }}" target="_blank"
+             class="btn w-100 mt-2" style="background:#25D366;color:#fff">
+            <i class="bi bi-whatsapp me-2"></i>Solicitar via WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const base = {{ servico.valor_base }};
+const perKm = {{ servico.valor_por_km }};
+document.getElementById('distEst').addEventListener('input', function() {
+  const km = parseFloat(this.value) || 0;
+  if (km <= 0) { document.getElementById('estimativa').style.display = 'none'; return; }
+  const val = base + (perKm * km);
+  document.getElementById('estimVal').textContent = 'R$ ' + val.toFixed(2).replace('.',',');
+  document.getElementById('estimativa').style.display = 'block';
+});
+</script>
+{% endblock %}

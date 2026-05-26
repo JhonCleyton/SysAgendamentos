@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="{{ g_idioma }}" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+
+  <!-- SEO -->
+  <title>{% block title %}{{ g_nome_empresa }}{% endblock %} — {{ g_slogan }}</title>
+  <meta name="description" content="{% block meta_desc %}Serviços de transporte, viagens e turismo com segurança e conforto.{% endblock %}"/>
+  <meta name="keywords" content="{% block meta_keys %}taxi, motorista, transporte, viagem, turismo, agendamento{% endblock %}"/>
+  <meta name="author" content="{{ g_nome_empresa }}"/>
+  <meta name="robots" content="index, follow"/>
+  <link rel="canonical" href="{{ request.url }}"/>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}" type="image/png">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="{% block og_title %}{{ g_nome_empresa }}{% endblock %}"/>
+  <meta property="og:description" content="{{ g_slogan }}"/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="{{ request.url }}"/>
+  <meta property="og:site_name" content="{{ g_nome_empresa }}"/>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+  <!-- AOS Animations -->
+  <link href="https://unpkg.com/aos@2.3.4/dist/aos.css" rel="stylesheet"/>
+
+  <!-- SysAgenda CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/sysagenda.css') }}"/>
+
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% block navbar %}
+<nav class="navbar-sa navbar navbar-expand-lg">
+  <div class="container">
+    <a class="navbar-brand" href="{{ url_for('main.index') }}">
+      <i class="bi bi-car-front-fill me-2"></i>{{ g_nome_empresa }}
+    </a>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navMain">
+      <ul class="navbar-nav me-auto ms-3 gap-1">
+        <li class="nav-item">
+          <a class="nav-link {% if request.endpoint == 'main.index' %}active{% endif %}"
+             href="{{ url_for('main.index') }}">
+            <i class="bi bi-house me-1"></i>
+{{ t('nav.home') }}
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('services.listar') }}">
+            <i class="bi bi-grid me-1"></i>
+{{ t('nav.services') }}
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('main.sobre') }}">
+            <i class="bi bi-info-circle me-1"></i>
+{{ t('nav.about') }}
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="{{ url_for('main.contato') }}">
+            <i class="bi bi-envelope me-1"></i>
+{{ t('nav.contact') }}
+          </a>
+        </li>
+      </ul>
+      <div class="d-flex align-items-center gap-2">
+        <!-- Idioma -->
+        <div class="dropdown">
+          <button class="btn btn-sm btn-outline-gold dropdown-toggle" data-bs-toggle="dropdown">
+            <i class="bi bi-translate me-1"></i>
+            {{ {'pt':'PT','en':'EN','es':'ES'}[g_idioma] }}
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="{{ url_for('main.set_lang', lang='pt') }}">🇧🇷 Português</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.set_lang', lang='en') }}">🇺🇸 English</a></li>
+            <li><a class="dropdown-item" href="{{ url_for('main.set_lang', lang='es') }}">🇪🇸 Español</a></li>
+          </ul>
+        </div>
+
+        {% if current_user.is_authenticated %}
+          {% if current_user.is_admin %}
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-sm btn-outline-gold">
+            <i class="bi bi-speedometer2 me-1"></i>{{ t('nav.admin') }}
+          </a>
+          {% endif %}
+          <div class="dropdown">
+            <button class="btn btn-sm btn-gold dropdown-toggle d-flex align-items-center gap-2" data-bs-toggle="dropdown">
+              {% if current_user.foto_perfil %}
+                <img src="/static/uploads/profile/{{ current_user.foto_perfil }}"
+                     class="rounded-circle" width="24" height="24" style="object-fit:cover"/>
+              {% else %}
+                <i class="bi bi-person-circle"></i>
+              {% endif %}
+              {{ current_user.nome_curto }}
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="{{ url_for('client.dashboard') }}"><i class="bi bi-speedometer me-2"></i>{{ t('nav.panel') }}</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('client.agendar') }}"><i class="bi bi-calendar-plus me-2"></i>{{ t('nav.schedule') }}</a></li>
+              <li><a class="dropdown-item" href="{{ url_for('client.perfil') }}"><i class="bi bi-person me-2"></i>{{ t('nav.profile') }}</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>{{ t('nav.logout') }}</a></li>
+            </ul>
+          </div>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-sm btn-outline-gold">
+            <i class="bi bi-person me-1"></i>
+{{ t('nav.login') }}
+          </a>
+          <a href="{{ url_for('auth.cadastro') }}" class="btn btn-sm btn-gold">
+{{ t('nav.register') }}
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</nav>
+{% endblock %}
+
+<!-- Alertas Flash -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="container mt-2 position-relative" style="z-index:100">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+          <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-triangle{% elif category == 'warning' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+{% block content %}{% endblock %}
+
+{% block footer %}
+<footer class="footer-sa">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-4 col-md-6">
+        <h5 class="text-gold mb-1" style="font-family:var(--sa-font-display)">
+          <i class="bi bi-car-front-fill me-2"></i>{{ g_nome_empresa }}
+        </h5>
+        <p class="mt-2" style="font-size:.9rem">{{ g_slogan }}</p>
+        <div class="d-flex gap-3 mt-3">
+          {% if g_instagram %}
+          <a href="{{ g_instagram }}" target="_blank" class="text-gold fs-5"><i class="bi bi-instagram"></i></a>
+          {% endif %}
+          {% if g_facebook %}
+          <a href="{{ g_facebook }}" target="_blank" class="text-gold fs-5"><i class="bi bi-facebook"></i></a>
+          {% endif %}
+          {% if g_whatsapp %}
+          <a href="{{ g_whatsapp_link }}" target="_blank" class="text-gold fs-5"><i class="bi bi-whatsapp"></i></a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-6">
+        <h6>
+{{ t('footer.menu') }}
+        </h6>
+        <ul class="list-unstyled">
+          <li><a href="{{ url_for('main.index') }}">{{ t('nav.home') }}</a></li>
+          <li><a href="{{ url_for('services.listar') }}">{{ t('nav.services') }}</a></li>
+          <li><a href="{{ url_for('main.sobre') }}">{{ t('nav.about') }}</a></li>
+          <li><a href="{{ url_for('main.contato') }}">{{ t('nav.contact') }}</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <h6>{{ t('footer.services') }}</h6>
+        <ul class="list-unstyled">
+          <li><a href="{{ url_for('client.agendar') }}?tipo=urbano">{{ t('footer.urban') }}</a></li>
+          <li><a href="{{ url_for('client.agendar') }}?tipo=viagem">{{ t('footer.trips') }}</a></li>
+          <li><a href="{{ url_for('client.agendar') }}?tipo=turistico">{{ t('footer.tourism') }}</a></li>
+          <li><a href="{{ url_for('client.agendar') }}">{{ t('footer.book_now') }}</a></li>
+        </ul>
+      </div>
+      <div class="col-lg-3 col-md-6">
+        <h6>{{ t('footer.contact') }}</h6>
+        <ul class="list-unstyled" style="font-size:.9rem">
+          {% if g_telefone %}
+          <li class="mb-1"><i class="bi bi-telephone text-gold me-2"></i>{{ g_telefone }}</li>
+          {% endif %}
+          {% if g_email_contato %}
+          <li class="mb-1"><i class="bi bi-envelope text-gold me-2"></i>{{ g_email_contato }}</li>
+          {% endif %}
+          {% if g_whatsapp %}
+          <li class="mb-1">
+            <a href="{{ g_whatsapp_link }}" target="_blank">
+              <i class="bi bi-whatsapp text-gold me-2"></i>WhatsApp
+            </a>
+          </li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <span>&copy; {{ now.year if now else 2025 }} {{ g_nome_empresa }} — {{ t('footer.rights') }}
+          <span class="mx-2">|</span>
+          <a href="{{ url_for('main.privacidade') }}">{{ t('footer.privacy') }}</a>
+          <span class="mx-2">|</span>
+          <a href="{{ url_for('main.termos') }}">{{ t('footer.terms') }}</a>
+        </span>
+        <span class="dev-credit">
+          Desenvolvido por
+          <a href="https://www.linkedin.com/in/jhon-freire" target="_blank" rel="noopener" class="dev-name">Jhon Cleyton</a>
+          &mdash;
+          <a href="https://jhoncleyton.dev" target="_blank" rel="noopener">JC Byte</a>
+          <span class="dev-socials ms-2">
+            <a href="https://github.com/JhonCleyton" target="_blank" rel="noopener" title="GitHub"><i class="bi bi-github"></i></a>
+            <a href="https://www.linkedin.com/in/jhon-freire" target="_blank" rel="noopener" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
+            <a href="https://www.instagram.com/jhoncleyton.dev" target="_blank" rel="noopener" title="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="https://wa.me/557399854785" target="_blank" rel="noopener" title="WhatsApp"><i class="bi bi-whatsapp"></i></a>
+            <a href="https://jhoncleyton.dev" target="_blank" rel="noopener" title="Portfólio"><i class="bi bi-globe"></i></a>
+          </span>
+        </span>
+      </div>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+<!-- WhatsApp Float -->
+{% if g_whatsapp %}
+<a class="wa-float" href="{{ g_whatsapp_link }}" target="_blank" title="Fale conosco no WhatsApp">
+  <i class="bi bi-whatsapp"></i>
+</a>
+{% endif %}
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+<script src="{{ url_for('static', filename='js/sysagenda.js') }}"></script>
+<script>
+  AOS.init({ duration: 700, once: true, offset: 60 });
+
+  // Auto-dismiss alerts
+  setTimeout(() => {
+    document.querySelectorAll('.alert').forEach(el => {
+      const bs = bootstrap.Alert.getOrCreateInstance(el);
+      bs && bs.close();
+    });
+  }, 6000);
+
+  // Sidebar mobile toggle
+  const sidebarToggle = document.getElementById('sidebarToggle');
+  const sidebar = document.querySelector('.sidebar-sa');
+  if (sidebarToggle && sidebar) {
+    sidebarToggle.addEventListener('click', () => sidebar.classList.toggle('show'));
+  }
+</script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

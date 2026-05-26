@@ -1,0 +1,208 @@
+{% extends "panel_base.html" %}
+{% block title %}Corrida {{ corrida.codigo }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('driver.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('driver.corridas') }}">Corridas</a></li>
+<li class="breadcrumb-item active">{{ corrida.codigo }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Info principal -->
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-car-front me-2"></i>Corrida #{{ corrida.codigo }}</h5>
+        <span class="badge bg-{{ corrida.status_label[1] }} fs-6">{{ corrida.status_label[0] }}</span>
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label text-muted small mb-0">Cliente</label>
+            <p class="fw-semibold mb-2">{{ corrida.cliente.nome }} · {{ corrida.cliente.telefone }}</p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small mb-0">Data Agendada</label>
+            <p class="fw-semibold mb-2">{{ corrida.agendada_para.strftime('%d/%m/%Y às %H:%M') if corrida.agendada_para else '—' }}</p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small mb-0">Origem</label>
+            <p class="mb-2">{{ corrida.origem_endereco }}</p>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label text-muted small mb-0">Destino</label>
+            <p class="mb-2">{{ corrida.destino_endereco }}</p>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label text-muted small mb-0">Tipo</label>
+            <p class="mb-2">{{ corrida.tipo_label }}</p>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label text-muted small mb-0">Passageiros</label>
+            <p class="mb-2">{{ corrida.passageiros }}</p>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label text-muted small mb-0">Distância</label>
+            <p class="mb-2">{{ "%.1f"|format(corrida.distancia_km) if corrida.distancia_km else '—' }} km</p>
+          </div>
+          <div class="col-md-3">
+            <label class="form-label text-muted small mb-0">Duração Est.</label>
+            <p class="mb-2">{{ corrida.duracao_min or '—' }} min</p>
+          </div>
+          {% if corrida.tour_horas %}
+          <div class="col-12">
+            <div class="alert alert-info mb-0">
+              <i class="bi bi-clock me-2"></i>
+              <strong>Tour por horas:</strong> {{ corrida.tour_horas }}h contratadas
+              {% if corrida.tour_inicio_real %}
+               · Início: {{ corrida.tour_inicio_real.strftime('%H:%M') }}
+              {% endif %}
+              {% if corrida.tour_fim_real %}
+               · Fim: {{ corrida.tour_fim_real.strftime('%H:%M') }}
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+          {% if corrida.observacoes %}
+          <div class="col-12">
+            <label class="form-label text-muted small mb-0">Observações</label>
+            <p class="mb-0">{{ corrida.observacoes }}</p>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Ações -->
+    <div class="card shadow-sm mb-4">
+      <div class="card-header"><i class="bi bi-lightning-fill me-2"></i>Ações</div>
+      <div class="card-body d-flex flex-wrap gap-2">
+        {% if corrida.pode_aceitar %}
+        <form method="post" action="{{ url_for('driver.aceitar_corrida', codigo=corrida.codigo) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <button class="btn btn-success"><i class="bi bi-check-circle me-1"></i>Aceitar Corrida</button>
+        </form>
+        <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalRejeitar">
+          <i class="bi bi-x-circle me-1"></i>Rejeitar
+        </button>
+        {% endif %}
+
+        {% if corrida.pode_iniciar %}
+        <form method="post" action="{{ url_for('driver.iniciar_corrida', codigo=corrida.codigo) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <button class="btn btn-primary"><i class="bi bi-play-fill me-1"></i>Iniciar Corrida</button>
+        </form>
+        {% endif %}
+
+        {% if corrida.pode_finalizar %}
+        <form method="post" action="{{ url_for('driver.finalizar_corrida', codigo=corrida.codigo) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <button class="btn btn-warning text-dark"><i class="bi bi-stop-fill me-1"></i>Finalizar Corrida</button>
+        </form>
+        {% endif %}
+
+        {% if corrida.status in ('agendado', 'confirmado', 'em_andamento') %}
+        <a href="{{ url_for('driver.mapa_corrida', codigo=corrida.codigo) }}" class="btn btn-outline-primary">
+          <i class="bi bi-navigation me-1"></i>Ver Trajeto / Mapa
+        </a>
+        {% endif %}
+
+        {% if corrida.status == 'concluido' and corrida.valor_saldo > 0 %}
+        <a href="{{ url_for('driver.cobrar_corrida', codigo=corrida.codigo) }}" class="btn btn-warning text-dark">
+          <i class="bi bi-cash-coin me-1"></i>Cobrar Cliente (R$ {{ "%.2f"|format(corrida.valor_saldo) }})
+        </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Lateral: Financeiro -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm mb-4">
+      <div class="card-header"><i class="bi bi-cash-stack me-2"></i>Financeiro</div>
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span>Valor Total</span>
+          <strong>R$ {{ "%.2f"|format(corrida.valor_total) }}</strong>
+        </div>
+        <div class="d-flex justify-content-between mb-2">
+          <span>Total Pago</span>
+          <strong class="text-success">R$ {{ "%.2f"|format(total_pago) }}</strong>
+        </div>
+        <div class="d-flex justify-content-between">
+          <span>Saldo Restante</span>
+          <strong class="{% if corrida.valor_saldo > 0 %}text-danger{% else %}text-success{% endif %}">
+            R$ {{ "%.2f"|format(corrida.valor_saldo) }}
+          </strong>
+        </div>
+        <hr>
+        <h6 class="mb-2">Pagamentos</h6>
+        {% for pag in pagamentos %}
+        <div class="d-flex justify-content-between small mb-1">
+          <span>{{ pag.metodo }} ({{ pag.tipo }})</span>
+          <span>
+            <span class="badge bg-{{ 'success' if pag.status == 'aprovado' else 'warning' if pag.status in ('aguardando','pendente') else 'danger' }}">
+              {{ pag.status }}
+            </span>
+            R$ {{ "%.2f"|format(pag.valor) }}
+          </span>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">Nenhum pagamento registrado.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div class="card shadow-sm">
+      <div class="card-header"><i class="bi bi-clock-history me-2"></i>Timeline</div>
+      <div class="card-body small">
+        <ul class="list-unstyled mb-0">
+          <li class="mb-1"><i class="bi bi-circle-fill text-secondary me-1" style="font-size:.5rem"></i> Criado: {{ corrida.created_at.strftime('%d/%m %H:%M') }}</li>
+          {% if corrida.aceito_em %}
+          <li class="mb-1"><i class="bi bi-circle-fill text-success me-1" style="font-size:.5rem"></i> Aceito: {{ corrida.aceito_em.strftime('%d/%m %H:%M') }}</li>
+          {% endif %}
+          {% if corrida.rejeitado_em %}
+          <li class="mb-1"><i class="bi bi-circle-fill text-danger me-1" style="font-size:.5rem"></i> Rejeitado: {{ corrida.rejeitado_em.strftime('%d/%m %H:%M') }} — {{ corrida.motivo_rejeicao }}</li>
+          {% endif %}
+          {% if corrida.iniciada_pelo_motorista_em %}
+          <li class="mb-1"><i class="bi bi-circle-fill text-primary me-1" style="font-size:.5rem"></i> Iniciada: {{ corrida.iniciada_pelo_motorista_em.strftime('%d/%m %H:%M') }}</li>
+          {% endif %}
+          {% if corrida.finalizada_pelo_motorista_em %}
+          <li class="mb-1"><i class="bi bi-circle-fill text-warning me-1" style="font-size:.5rem"></i> Finalizada: {{ corrida.finalizada_pelo_motorista_em.strftime('%d/%m %H:%M') }}</li>
+          {% endif %}
+          {% if corrida.cliente_confirmou_fim %}
+          <li class="mb-1"><i class="bi bi-circle-fill text-success me-1" style="font-size:.5rem"></i> Cliente confirmou: {{ corrida.cliente_confirmou_fim_em.strftime('%d/%m %H:%M') if corrida.cliente_confirmou_fim_em else '—' }}</li>
+          {% endif %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Rejeitar -->
+{% if corrida.pode_rejeitar %}
+<div class="modal fade" id="modalRejeitar" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="post" action="{{ url_for('driver.rejeitar_corrida', codigo=corrida.codigo) }}" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">Rejeitar Corrida</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Tem certeza? O cliente poderá escolher outro motorista.</p>
+        <div class="mb-3">
+          <label class="form-label">Motivo (opcional)</label>
+          <textarea name="motivo" class="form-control" rows="3" placeholder="Ex: Conflito de horário..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+        <button type="submit" class="btn btn-danger">Confirmar Rejeição</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

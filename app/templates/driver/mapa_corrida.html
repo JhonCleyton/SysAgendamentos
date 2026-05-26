@@ -1,0 +1,437 @@
+{% extends "panel_base.html" %}
+{% block title %}Mapa — Corrida {{ corrida.codigo }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('driver.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item"><a href="{{ url_for('driver.detalhe_corrida', codigo=corrida.codigo) }}">{{ corrida.codigo }}</a></li>
+<li class="breadcrumb-item active">Mapa</li>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  #mapa { width:100%; height:55vh; min-height:350px; border-radius:14px; box-shadow:0 4px 20px rgba(0,0,0,.1); }
+  .route-bar { border-radius:14px; overflow:hidden; }
+  .route-bar .route-point { display:flex; align-items:flex-start; gap:.6rem; }
+  .route-bar .route-dot { width:14px; height:14px; border-radius:50%; border:3px solid; flex-shrink:0; margin-top:3px; }
+  .route-bar .route-dot.origin { border-color:#22C55E; background:#dcfce7; }
+  .route-bar .route-dot.dest { border-color:#EF4444; background:#fee2e2; }
+  .route-bar .route-line { width:2px; height:20px; background:#ddd; margin-left:6px; }
+  .route-stats { display:flex; gap:1rem; flex-wrap:wrap; }
+  .route-stats .stat-item { display:flex; align-items:center; gap:.4rem; font-size:.85rem; color:#555; }
+  .route-stats .stat-item i { font-size:1rem; }
+  .nav-instruction { background:#fffbeb; border-left:4px solid #F59E0B; border-radius:0 10px 10px 0; padding:.6rem .8rem; font-size:.85rem; }
+  .nav-apps { display:flex; gap:.5rem; flex-wrap:wrap; }
+  .nav-apps a { display:flex; align-items:center; gap:.4rem; padding:.5rem 1rem; border-radius:10px; font-size:.82rem; font-weight:600; text-decoration:none; transition:all .2s; }
+  .nav-apps .btn-gmaps { background:#e8f5e9; color:#1b5e20; }
+  .nav-apps .btn-gmaps:hover { background:#c8e6c9; }
+  .nav-apps .btn-waze { background:#e3f2fd; color:#0d47a1; }
+  .nav-apps .btn-waze:hover { background:#bbdefb; }
+  #gpsBar { position:sticky; bottom:0; z-index:10; }
+  @media (max-width:767px) {
+    #mapa { height:50vh; min-height:300px; border-radius:10px; }
+    .main-content-sa .p-4 { padding:.75rem !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Header compacto -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h5 class="mb-0"><i class="bi bi-navigation me-2 text-gold"></i>Navegação #{{ corrida.codigo }}</h5>
+  <div class="d-flex gap-2 flex-wrap">
+    {% if corrida.pode_finalizar %}
+    <form method="post" action="{{ url_for('driver.finalizar_corrida', codigo=corrida.codigo) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <button class="btn btn-warning text-dark btn-sm"><i class="bi bi-stop-fill me-1"></i>Finalizar</button>
+    </form>
+    {% endif %}
+    {% if corrida.pode_iniciar %}
+    <form method="post" action="{{ url_for('driver.iniciar_corrida', codigo=corrida.codigo) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <button class="btn btn-primary btn-sm"><i class="bi bi-play-fill me-1"></i>Iniciar</button>
+    </form>
+    {% endif %}
+    <a href="{{ url_for('driver.detalhe_corrida', codigo=corrida.codigo) }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-info-circle me-1"></i>Detalhes
+    </a>
+  </div>
+</div>
+
+<!-- Barra de rota: origem → destino + stats -->
+<div class="card border-0 shadow-sm route-bar mb-3">
+  <div class="card-body py-3 px-3">
+    <div class="d-flex flex-column flex-md-row gap-3">
+      <div class="flex-grow-1">
+        <div class="route-point mb-1">
+          <div class="route-dot origin"></div>
+          <div>
+            <small class="text-muted d-block" style="font-size:.7rem;line-height:1">ORIGEM</small>
+            <span class="fw-semibold" style="font-size:.85rem">{{ corrida.origem_endereco }}</span>
+          </div>
+        </div>
+        <div class="route-line"></div>
+        <div class="route-point">
+          <div class="route-dot dest"></div>
+          <div>
+            <small class="text-muted d-block" style="font-size:.7rem;line-height:1">DESTINO</small>
+            <span class="fw-semibold" style="font-size:.85rem">{{ corrida.destino_endereco }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex flex-column justify-content-center align-items-md-end gap-1" style="min-width:160px">
+        <div class="route-stats">
+          <div class="stat-item">
+            <i class="bi bi-signpost-2 text-gold"></i>
+            <span id="routeDistance">{{ "%.1f"|format(corrida.distancia_km) if corrida.distancia_km else '—' }} km</span>
+          </div>
+          <div class="stat-item">
+            <i class="bi bi-clock text-gold"></i>
+            <span id="routeDuration">{{ corrida.duracao_min or '—' }} min</span>
+          </div>
+        </div>
+        <div class="stat-item mt-1">
+          <i class="bi bi-person text-gold"></i>
+          <span>{{ corrida.cliente.nome_curto }} · {{ corrida.passageiros }} pax</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Abrir em app de navegação -->
+{% if corrida.destino_lat and corrida.destino_lng %}
+<div class="nav-apps mb-3">
+  <a href="https://www.google.com/maps/dir/?api=1&destination={{ corrida.destino_lat }},{{ corrida.destino_lng }}&travelmode=driving" target="_blank" class="btn-gmaps">
+    <i class="bi bi-google"></i> Abrir no Google Maps
+  </a>
+  <a href="https://waze.com/ul?ll={{ corrida.destino_lat }},{{ corrida.destino_lng }}&navigate=yes" target="_blank" class="btn-waze">
+    <i class="bi bi-cursor"></i> Abrir no Waze
+  </a>
+</div>
+{% endif %}
+
+<!-- Próxima instrução -->
+<div id="nextInstruction" class="nav-instruction mb-3" style="display:none">
+  <div class="d-flex align-items-center gap-2">
+    <i class="bi bi-arrow-up-right fs-5 text-warning" id="instrIcon"></i>
+    <div>
+      <small class="text-muted d-block" style="font-size:.7rem">PRÓXIMA MANOBRA</small>
+      <span class="fw-semibold" id="instrText">Calculando rota...</span>
+    </div>
+    <span class="ms-auto fw-bold text-muted" style="font-size:.85rem" id="instrDist"></span>
+  </div>
+</div>
+
+<!-- Tour info -->
+{% if corrida.tour_horas %}
+<div class="alert alert-warning mb-3 py-2">
+  <i class="bi bi-clock me-2"></i>
+  <strong>Tour:</strong> {{ corrida.tour_horas }}h
+  {% if corrida.tour_inicio_real %}
+    · Início: {{ corrida.tour_inicio_real.strftime('%H:%M') }}
+    <span id="tourTimer" class="fw-bold ms-2"></span>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Link familiar -->
+{% if link_familiar %}
+<div class="alert alert-info mb-3 py-2 d-flex align-items-start gap-2" style="font-size:.85rem">
+  <i class="bi bi-share fs-5 mt-1"></i>
+  <div class="flex-grow-1">
+    <strong>Link de rastreamento:</strong>
+    <div class="input-group input-group-sm mt-1">
+      <input type="text" class="form-control" value="{{ link_familiar }}" id="linkFamiliar" readonly/>
+      <button class="btn btn-outline-primary" onclick="navigator.clipboard.writeText(document.getElementById('linkFamiliar').value); this.innerHTML='<i class=\'bi bi-check\'></i>'">
+        <i class="bi bi-clipboard"></i>
+      </button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Mapa -->
+<div id="mapa" class="mb-2"></div>
+
+<!-- GPS status bar -->
+<div id="gpsBar" class="d-flex justify-content-between align-items-center px-3 py-2 rounded-3 mb-2" style="background:#f8f9fa;font-size:.82rem">
+  <span id="gpsStatus"><i class="bi bi-geo-alt"></i> Obtendo localização...</span>
+  <span id="velocidade" class="fw-bold"></span>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function(){
+  const codigo = '{{ corrida.codigo }}';
+  const origemLat = {{ corrida.origem_lat or 'null' }};
+  const origemLng = {{ corrida.origem_lng or 'null' }};
+  const destLat = {{ corrida.destino_lat or 'null' }};
+  const destLng = {{ corrida.destino_lng or 'null' }};
+  const emAndamento = {{ 'true' if corrida.status == 'em_andamento' else 'false' }};
+  const WAYPOINTS = {{ corrida.waypoints|default('[]',true)|safe }};
+  const csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+
+  // Ícones customizados
+  function makeIcon(html, size) {
+    return L.divIcon({
+      className: '',
+      html: html,
+      iconSize: [size || 30, size || 30],
+      iconAnchor: [(size||30)/2, (size||30)]
+    });
+  }
+  const iconOrigem = makeIcon('<div style="background:#22C55E;color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:0 2px 8px rgba(34,197,94,.4)"><i class="bi bi-geo-alt-fill"></i></div>', 32);
+  const iconDestino = makeIcon('<div style="background:#EF4444;color:#fff;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1rem;box-shadow:0 2px 8px rgba(239,68,68,.4)"><i class="bi bi-flag-fill"></i></div>', 32);
+  const iconCarro = makeIcon('<div style="background:#3B82F6;color:#fff;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 3px 12px rgba(59,130,246,.4);border:3px solid #fff"><i class="bi bi-car-front-fill"></i></div>', 36);
+
+  // Inicializar mapa
+  const map = L.map('mapa', {
+    zoomControl: true,
+    attributionControl: false
+  }).setView([-14.8, -40.8], 13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19
+  }).addTo(map);
+
+  // Marcadores de origem e destino
+  let markerOrigem, markerDestino;
+  if (origemLat && origemLng) {
+    markerOrigem = L.marker([origemLat, origemLng], {icon: iconOrigem})
+      .addTo(map).bindPopup('<strong>Origem</strong><br>{{ corrida.origem_endereco|truncate(60) }}');
+  }
+  if (destLat && destLng) {
+    markerDestino = L.marker([destLat, destLng], {icon: iconDestino})
+      .addTo(map).bindPopup('<strong>Destino</strong><br>{{ corrida.destino_endereco|truncate(60) }}');
+  }
+
+  // Marcadores de paradas intermediárias
+  const iconParada = makeIcon('<div style="background:#FFB400;color:#000;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;box-shadow:0 2px 6px rgba(255,180,0,.4);border:2px solid #fff"><i class="bi bi-pin-map-fill"></i></div>', 28);
+  if (WAYPOINTS && WAYPOINTS.length) {
+    WAYPOINTS.forEach((wp, i) => {
+      L.marker([wp.lat, wp.lng], {icon: iconParada}).addTo(map)
+        .bindPopup('<strong>Parada #' + (i+1) + '</strong><br>' + (wp.endereco || ''));
+    });
+  }
+
+  // Ajustar zoom inicial
+  if (origemLat && destLat) {
+    map.fitBounds([[origemLat, origemLng], [destLat, destLng]], {padding: [60, 60]});
+  }
+
+  // ── Desenhar rota via OSRM ──────────────────────────────────────
+  let routeLine = null;
+  let routeSteps = [];
+
+  function drawRoute(fromLat, fromLng, toLat, toLng) {
+    if (!fromLat || !fromLng || !toLat || !toLng) return;
+    // Incluir waypoints na rota OSRM
+    let coordsStr = `${fromLng},${fromLat}`;
+    if (WAYPOINTS && WAYPOINTS.length) {
+      WAYPOINTS.forEach(wp => { coordsStr += `;${wp.lng},${wp.lat}`; });
+    }
+    coordsStr += `;${toLng},${toLat}`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson&steps=true`;
+
+    fetch(url)
+      .then(r => r.json())
+      .then(data => {
+        if (!data.routes || !data.routes.length) return;
+
+        const route = data.routes[0];
+        const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+
+        // Remover rota anterior se existir
+        if (routeLine) map.removeLayer(routeLine);
+
+        // Sombra da rota
+        L.polyline(coords, {
+          color: '#000', weight: 8, opacity: 0.12, lineCap: 'round'
+        }).addTo(map);
+
+        // Rota principal
+        routeLine = L.polyline(coords, {
+          color: '#FFB400', weight: 5, opacity: 0.9,
+          lineCap: 'round', lineJoin: 'round',
+          dashArray: null
+        }).addTo(map);
+
+        // Atualizar distância e duração
+        const distKm = (route.distance / 1000).toFixed(1);
+        const durMin = Math.round(route.duration / 60);
+        document.getElementById('routeDistance').textContent = distKm + ' km';
+        document.getElementById('routeDuration').textContent = durMin + ' min';
+
+        // Salvar instruções de navegação
+        if (route.legs && route.legs[0] && route.legs[0].steps) {
+          routeSteps = route.legs[0].steps.map(step => ({
+            instruction: step.maneuver.type + (step.maneuver.modifier ? ' ' + step.maneuver.modifier : ''),
+            name: step.name || '',
+            distance: step.distance,
+            location: step.maneuver.location
+          }));
+          showNextInstruction(null);
+        }
+
+        map.fitBounds(routeLine.getBounds(), {padding: [50, 50]});
+      })
+      .catch(err => console.warn('Erro ao buscar rota OSRM:', err));
+  }
+
+  // Traduzir instruções OSRM
+  function translateInstruction(type, modifier, name) {
+    const road = name ? ' na <strong>' + name + '</strong>' : '';
+    const map = {
+      'depart': 'Siga em frente' + road,
+      'arrive': 'Você chegou ao destino',
+      'turn left': 'Vire à <strong>esquerda</strong>' + road,
+      'turn right': 'Vire à <strong>direita</strong>' + road,
+      'turn slight left': 'Leve curva à <strong>esquerda</strong>' + road,
+      'turn slight right': 'Leve curva à <strong>direita</strong>' + road,
+      'turn sharp left': 'Curva acentuada à <strong>esquerda</strong>' + road,
+      'turn sharp right': 'Curva acentuada à <strong>direita</strong>' + road,
+      'continue straight': 'Continue em frente' + road,
+      'merge straight': 'Siga em frente' + road,
+      'roundabout': 'Na rotatória' + road,
+      'fork left': 'Mantenha-se à <strong>esquerda</strong>' + road,
+      'fork right': 'Mantenha-se à <strong>direita</strong>' + road,
+      'end of road left': 'Final da via, vire à <strong>esquerda</strong>',
+      'end of road right': 'Final da via, vire à <strong>direita</strong>',
+    };
+    const key = type + (modifier ? ' ' + modifier : '');
+    return map[key] || map[type] || ('Siga' + road);
+  }
+
+  function getInstructionIcon(type, modifier) {
+    if (type === 'arrive') return 'bi-flag-fill text-danger';
+    if (type === 'depart' || type === 'continue') return 'bi-arrow-up text-primary';
+    if (modifier === 'left' || modifier === 'slight left' || modifier === 'sharp left') return 'bi-arrow-up-left text-warning';
+    if (modifier === 'right' || modifier === 'slight right' || modifier === 'sharp right') return 'bi-arrow-up-right text-warning';
+    if (type === 'roundabout') return 'bi-arrow-repeat text-info';
+    return 'bi-arrow-up text-primary';
+  }
+
+  function showNextInstruction(driverPos) {
+    const el = document.getElementById('nextInstruction');
+    if (!routeSteps.length) { el.style.display = 'none'; return; }
+
+    let nextIdx = 0;
+    if (driverPos) {
+      let minDist = Infinity;
+      routeSteps.forEach((step, i) => {
+        const d = haversine(driverPos[0], driverPos[1], step.location[1], step.location[0]);
+        if (d < minDist) { minDist = d; nextIdx = i; }
+      });
+      if (nextIdx < routeSteps.length - 1) nextIdx++;
+    }
+
+    const step = routeSteps[nextIdx];
+    const text = translateInstruction(step.instruction.split(' ')[0], step.instruction.split(' ').slice(1).join(' '), step.name);
+    const icon = getInstructionIcon(step.instruction.split(' ')[0], step.instruction.split(' ').slice(1).join(' '));
+    const dist = step.distance >= 1000 ? (step.distance/1000).toFixed(1) + ' km' : Math.round(step.distance) + ' m';
+
+    document.getElementById('instrIcon').className = 'bi ' + icon + ' fs-5';
+    document.getElementById('instrText').innerHTML = text;
+    document.getElementById('instrDist').textContent = dist;
+    el.style.display = 'block';
+  }
+
+  // Haversine simples (m)
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1 * Math.PI/180) * Math.cos(lat2 * Math.PI/180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  // Desenhar rota inicial (origem → destino)
+  drawRoute(origemLat, origemLng, destLat, destLng);
+
+  // ── Marcador do motorista + GPS tracking ────────────────────────
+  let driverMarker = null;
+  let followDriver = true;
+  let gpsCount = 0;
+
+  function updateGPS(pos) {
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    const speed = pos.coords.speed;
+    gpsCount++;
+
+    // Status
+    document.getElementById('gpsStatus').innerHTML =
+      '<i class="bi bi-geo-alt-fill text-success"></i> GPS ativo';
+    if (speed !== null && speed > 0) {
+      document.getElementById('velocidade').textContent = (speed * 3.6).toFixed(0) + ' km/h';
+    }
+
+    // Marcador do motorista
+    if (!driverMarker) {
+      driverMarker = L.marker([lat, lng], {icon: iconCarro, zIndexOffset: 1000}).addTo(map);
+    } else {
+      driverMarker.setLatLng([lat, lng]);
+    }
+
+    // Atualizar instrução de navegação
+    showNextInstruction([lat, lng]);
+
+    // Redesenhar rota a partir da posição atual a cada 30 updates (~30s)
+    if (emAndamento && gpsCount % 30 === 0 && destLat && destLng) {
+      drawRoute(lat, lng, destLat, destLng);
+    }
+
+    // Enviar posição para o servidor
+    if (emAndamento) {
+      fetch('/motorista/corrida/' + codigo + '/gps', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken},
+        body: JSON.stringify({lat: lat, lng: lng, velocidade: speed ? (speed * 3.6) : null})
+      }).catch(function(){});
+    }
+  }
+
+  function gpsError(err) {
+    document.getElementById('gpsStatus').innerHTML =
+      '<i class="bi bi-exclamation-triangle text-danger"></i> Erro GPS: ' + err.message;
+  }
+
+  // Ativar GPS
+  if (navigator.geolocation) {
+    navigator.geolocation.watchPosition(updateGPS, gpsError, {
+      enableHighAccuracy: true, maximumAge: 3000, timeout: 10000
+    });
+  }
+
+  // Timer do tour
+  {% if corrida.tour_horas and corrida.tour_inicio_real %}
+  const tourInicio = new Date('{{ corrida.tour_inicio_real.isoformat() }}Z');
+  const tourHoras = {{ corrida.tour_horas }};
+  setInterval(function(){
+    const agora = new Date();
+    const diff = agora - tourInicio;
+    const h = Math.floor(diff / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    const total = tourHoras * 3600000;
+    const restante = total - diff;
+    let txt = h + 'h' + String(m).padStart(2,'0') + 'm' + String(s).padStart(2,'0') + 's';
+    if (restante <= 0) {
+      txt += ' <span class="text-danger fw-bold">EXCEDIDO</span>';
+    } else {
+      const rh = Math.floor(restante / 3600000);
+      const rm = Math.floor((restante % 3600000) / 60000);
+      txt += ' (restam ' + rh + 'h' + String(rm).padStart(2,'0') + 'm)';
+    }
+    document.getElementById('tourTimer').innerHTML = txt;
+  }, 1000);
+  {% endif %}
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "panel_base.html" %}
+{% block title %}Controle Financeiro{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Financeiro</li>{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4"><i class="bi bi-cash-stack text-gold me-2"></i>Controle Financeiro</h4>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6">
+    <div class="card-stat green">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-label">Total Aprovado</div>
+          <div class="stat-value mt-1 fs-4">{{ formatar_moeda(total_aprovado) }}</div>
+        </div>
+        <div class="stat-icon bg-success text-white"><i class="bi bi-check-circle"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-sm-6">
+    <div class="card-stat gold">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-label">Total Pendente</div>
+          <div class="stat-value mt-1 fs-4">{{ formatar_moeda(total_pendente) }}</div>
+        </div>
+        <div class="stat-icon bg-warning text-white"><i class="bi bi-clock"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filtros -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-body py-3 px-4">
+    <form method="GET" class="row g-2 align-items-end">
+      <div class="col-sm-2">
+        <label class="form-label small fw-600 mb-1">Status</label>
+        <select name="status" class="form-select form-control-sa">
+          <option value="">Todos</option>
+          {% for s in ['pendente','aguardando','aprovado','recusado','estornado','cancelado'] %}
+          <option value="{{ s }}" {% if status==s %}selected{% endif %}>{{ s|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label small fw-600 mb-1">Método</label>
+        <select name="metodo" class="form-select form-control-sa">
+          <option value="">Todos</option>
+          <option value="pix" {% if metodo=='pix' %}selected{% endif %}>PIX</option>
+          <option value="cartao_credito" {% if metodo=='cartao_credito' %}selected{% endif %}>Cartão Crédito</option>
+          <option value="cartao_debito" {% if metodo=='cartao_debito' %}selected{% endif %}>Cartão Débito</option>
+          <option value="dinheiro" {% if metodo=='dinheiro' %}selected{% endif %}>Dinheiro</option>
+        </select>
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label small fw-600 mb-1">De</label>
+        <input type="date" name="data_inicio" class="form-control form-control-sa" value="{{ data_inicio }}"/>
+      </div>
+      <div class="col-sm-2">
+        <label class="form-label small fw-600 mb-1">Até</label>
+        <input type="date" name="data_fim" class="form-control form-control-sa" value="{{ data_fim }}"/>
+      </div>
+      <div class="col-sm-4 d-flex gap-2">
+        <button type="submit" class="btn btn-gold">Filtrar</button>
+        <a href="{{ url_for('admin.financeiro') }}" class="btn btn-outline-secondary">Limpar</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table table-sa mb-0">
+      <thead>
+        <tr><th>Código</th><th>Corrida</th><th>Cliente</th><th>Tipo</th><th>Método</th><th>Valor</th><th>Status</th><th>Data</th><th>Ações</th></tr>
+      </thead>
+      <tbody>
+        {% for p in pagamentos.items %}
+        <tr>
+          <td><span class="fw-bold text-gold small">{{ p.codigo }}</span></td>
+          <td><a href="{{ url_for('admin.detalhe_corrida', codigo=p.corrida.codigo) }}" class="text-dark fw-bold small">#{{ p.corrida.codigo }}</a></td>
+          <td class="small text-muted">{{ p.usuario.nome_curto }}</td>
+          <td><small class="badge bg-light text-dark border">{{ p.tipo }}</small></td>
+          <td class="small">{{ p.metodo_label }}</td>
+          <td class="fw-bold small">{{ formatar_moeda(p.valor) }}</td>
+          <td>
+            <span class="badge bg-{{ p.status_label[1] }} text-white px-2 py-1 rounded-pill">
+              {{ p.status_label[0] }}
+            </span>
+          </td>
+          <td class="small text-muted text-nowrap">
+            {{ p.pago_em.strftime('%d/%m/%y %H:%M') if p.pago_em else p.created_at.strftime('%d/%m/%y') }}
+          </td>
+          <td>
+            {% if p.status == 'pendente' and p.metodo == 'pix' %}
+            <form method="POST" action="{{ url_for('admin.aprovar_pagamento', pagamento_id=p.id) }}" 
+                  onsubmit="return confirm('Aprovar pagamento PIX {{ p.codigo }}?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button type="submit" class="btn btn-sm btn-success">
+                <i class="bi bi-check-circle"></i> Aprovar
+              </button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center text-muted py-4">Nenhum pagamento encontrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if pagamentos.pages > 1 %}
+<nav class="mt-4 d-flex justify-content-center">
+  <ul class="pagination">
+    {% if pagamentos.has_prev %}
+    <li class="page-item"><a class="page-link" href="?page={{ pagamentos.prev_num }}&status={{ status }}&metodo={{ metodo }}">«</a></li>
+    {% endif %}
+    {% for p in pagamentos.iter_pages() %}
+      {% if p %}
+      <li class="page-item {% if p == pagamentos.page %}active{% endif %}">
+        <a class="page-link" href="?page={{ p }}&status={{ status }}&metodo={{ metodo }}">{{ p }}</a>
+      </li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+    {% if pagamentos.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ pagamentos.next_num }}&status={{ status }}&metodo={{ metodo }}">»</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

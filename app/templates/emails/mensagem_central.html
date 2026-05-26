@@ -1,0 +1,19 @@
+{% extends "emails/base_email.html" %}
+{% block email_title %}{{ assunto or g_nome_empresa }}{% endblock %}
+{% block email_body %}
+
+<div class="greeting-box">
+  <p>Olá, <strong>{% if nome %}{{ nome }}{% else %}prezado(a) cliente{% endif %}</strong>! 👋</p>
+  <p style="margin-top:6px;font-size:13px;opacity:.7">Mensagem enviada por {{ g_nome_empresa }}</p>
+</div>
+
+{{ corpo_html | safe }}
+
+<hr class="divider"/>
+<p style="font-size:13px;color:#999;text-align:center;margin:0">
+  Dúvidas? Fale conosco:
+  {% if g_whatsapp_link %}<a href="{{ g_whatsapp_link }}" style="color:#B8860B;font-weight:600">WhatsApp</a> &bull; {% endif %}
+  <a href="mailto:{{ g_email_contato }}" style="color:#B8860B;font-weight:600">{{ g_email_contato }}</a>
+</p>
+
+{% endblock %}

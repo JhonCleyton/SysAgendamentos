@@ -1,0 +1,13 @@
+{% extends "emails/base_email.html" %}
+{% block email_title %}Redefinição de Senha{% endblock %}
+{% block email_body %}
+<h2>Redefinição de Senha 🔑</h2>
+<p>Olá, <strong>{{ usuario.nome_curto }}</strong>!</p>
+<p>Recebemos uma solicitação para redefinir a senha da sua conta. Clique abaixo para criar uma nova senha:</p>
+<div style="text-align:center">
+  <a href="{{ link }}" class="btn-email">Redefinir Minha Senha</a>
+</div>
+<div class="info-box">
+  <p><strong>⚠️ Importante:</strong> Este link é válido por apenas <strong>1 hora</strong>. Se você não solicitou a redefinição de senha, ignore este e-mail — sua conta está segura.</p>
+</div>
+{% endblock %}

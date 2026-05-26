@@ -1,0 +1,74 @@
+{% extends "panel_base.html" %}
+{% block title %}Tipos de Veículo{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-0"><i class="bi bi-bus-front text-gold me-2"></i>Tipos de Veículo</h4>
+    <p class="text-muted small mb-0">Gerencie os tipos de veículo e seus multiplicadores de preço.</p>
+  </div>
+  <a href="{{ url_for('admin.novo_veiculo') }}" class="btn btn-gold">
+    <i class="bi bi-plus-lg me-1"></i>Novo Tipo
+  </a>
+</div>
+
+<div class="alert alert-info py-2 small mb-4">
+  <i class="bi bi-info-circle me-1"></i>
+  O <strong>multiplicador</strong> é aplicado sobre o valor base calculado. Ex: multiplicador 2.0 = preço dobrado em relação ao carro popular.
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>Veículo</th>
+          <th class="text-center">Capacidade</th>
+          <th class="text-center">Multiplicador</th>
+          <th class="text-center">Status</th>
+          <th class="text-center">Ordem</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in tipos %}
+        <tr>
+          <td>
+            <i class="bi {{ v.icone }} text-gold me-2 fs-5"></i>
+            <strong>{{ v.nome }}</strong>
+            {% if v.descricao %}<br><small class="text-muted">{{ v.descricao }}</small>{% endif %}
+          </td>
+          <td class="text-center">
+            <span class="badge bg-secondary">{{ v.capacidade_min }}–{{ v.capacidade_max }} pax</span>
+          </td>
+          <td class="text-center">
+            <span class="badge {% if v.multiplicador == 1.0 %}bg-success{% elif v.multiplicador <= 2.0 %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+              {{ '%.1f' % v.multiplicador }}x
+            </span>
+          </td>
+          <td class="text-center">
+            {% if v.ativo %}
+            <span class="badge bg-success">Ativo</span>
+            {% else %}
+            <span class="badge bg-secondary">Inativo</span>
+            {% endif %}
+          </td>
+          <td class="text-center text-muted small">{{ v.ordem }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('admin.editar_veiculo', vid=v.id) }}" class="btn btn-sm btn-outline-secondary me-1">
+              <i class="bi bi-pencil"></i>
+            </a>
+            <form method="POST" action="{{ url_for('admin.deletar_veiculo', vid=v.id) }}" class="d-inline"
+                  onsubmit="return confirm('Remover este tipo de veículo?')">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+              <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center py-4 text-muted">Nenhum tipo de veículo cadastrado.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "panel_base.html" %}
+{% block title %}{% if item %}Editar Mídia{% else %}Nova Mídia{% endif %}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.midia') }}" class="text-muted">Mídia</a></li>
+<li class="breadcrumb-item active">{% if item %}Editar{% else %}Nova{% endif %}</li>
+{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4">
+  <i class="bi bi-images text-gold me-2"></i>
+  {% if item %}Editar Mídia{% else %}Nova Mídia{% endif %}
+</h4>
+
+<form method="POST" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body px-4 pb-4 pt-4">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-600">Tipo de Mídia</label>
+              <select name="tipo" class="form-select form-control-sa" id="tipoMidia">
+                <option value="imagem" {% if not item or item.tipo=='imagem' %}selected{% endif %}>🖼️ Imagem</option>
+                <option value="video" {% if item and item.tipo=='video' %}selected{% endif %}>🎬 Vídeo</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Seção</label>
+              <select name="secao" class="form-select form-control-sa">
+                <option value="carousel" {% if not item or item.secao=='carousel' %}selected{% endif %}>Carrossel Principal</option>
+                <option value="galeria" {% if item and item.secao=='galeria' %}selected{% endif %}>Galeria</option>
+                <option value="banner" {% if item and item.secao=='banner' %}selected{% endif %}>Banner</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Título</label>
+              <input type="text" name="titulo" class="form-control form-control-sa"
+                     value="{{ item.titulo if item else '' }}"/>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Descrição (texto sobre a imagem)</label>
+              <textarea name="descricao" class="form-control form-control-sa" rows="2">{{ item.descricao if item else '' }}</textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Arquivo {% if not item %}(upload){% else %}(deixe vazio para manter atual){% endif %}</label>
+              <input type="file" name="arquivo" class="form-control form-control-sa" accept="image/*,video/*"/>
+              {% if item and item.arquivo %}
+              <small class="text-muted">Arquivo atual: {{ item.arquivo }}</small>
+              {% endif %}
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">OU URL Externa (YouTube, Unsplash, etc.)</label>
+              <input type="url" name="url_externa" class="form-control form-control-sa"
+                     placeholder="https://..." value="{{ item.url_externa if item else '' }}"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">Texto Alternativo (SEO)</label>
+              <input type="text" name="alt_text" class="form-control form-control-sa"
+                     value="{{ item.alt_text if item else '' }}"/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-600">Ordem</label>
+              <input type="number" name="ordem" class="form-control form-control-sa"
+                     value="{{ item.ordem if item else 0 }}"/>
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+              <div class="form-check form-switch mb-2">
+                <input class="form-check-input" type="checkbox" name="ativo" id="ativo"
+                       {% if not item or item.ativo %}checked{% endif %}/>
+                <label class="form-check-label fw-600" for="ativo">Ativo</label>
+              </div>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Link ao Clicar (opcional)</label>
+              <input type="url" name="link_destino" class="form-control form-control-sa"
+                     placeholder="https://..." value="{{ item.link_destino if item else '' }}"/>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      {% if item and item.src %}
+      <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+        <div style="height:200px;background:#111">
+          {% if item.is_youtube %}
+          <iframe src="{{ item.youtube_embed() }}" style="width:100%;height:100%;border:0" allowfullscreen></iframe>
+          {% else %}
+          <img src="{{ item.src }}" style="width:100%;height:100%;object-fit:cover" alt="{{ item.alt_text }}"/>
+          {% endif %}
+        </div>
+        <div class="card-body py-2 px-3">
+          <small class="text-muted">Preview atual</small>
+        </div>
+      </div>
+      {% endif %}
+      <div class="card border-0 shadow-sm rounded-4 bg-dark text-white">
+        <div class="card-body px-4 py-4">
+          <h6 class="fw-bold text-gold mb-2"><i class="bi bi-lightbulb me-2"></i>Dicas</h6>
+          <ul class="small opacity-75 mb-0">
+            <li class="mb-1">Imagens: PNG, JPG, WEBP (máx. 50MB)</li>
+            <li class="mb-1">Vídeos: MP4, WEBM (máx. 50MB)</li>
+            <li class="mb-1">Para YouTube, cole a URL completa do vídeo</li>
+            <li>Ordem menor aparece primeiro</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-4 d-flex gap-2">
+    <button type="submit" class="btn btn-gold px-5">
+      <i class="bi bi-check-circle me-2"></i>{% if item %}Salvar{% else %}Adicionar Mídia{% endif %}
+    </button>
+    <a href="{{ url_for('admin.midia') }}" class="btn btn-outline-secondary">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

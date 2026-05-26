@@ -1,0 +1,371 @@
+{% extends "panel_base.html" %}
+{% block title %}WhatsApp — Conexão{% endblock %}
+
+{% block extra_css %}
+<style>
+.status-dot { width:14px; height:14px; border-radius:50%; display:inline-block; margin-right:6px; }
+.dot-open { background:#25d366; box-shadow:0 0 0 3px rgba(37,211,102,.25); animation:pulse 1.5s infinite; }
+.dot-close { background:#dc3545; }
+.dot-connecting { background:#ffc107; animation:pulse 1s infinite; }
+.dot-unknown { background:#aaa; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+.qr-container { background:#fff; border-radius:16px; padding:24px; text-align:center; box-shadow:0 4px 24px rgba(0,0,0,.08); }
+.qr-container img { width:260px; height:260px; border-radius:8px; }
+.status-card { border-radius:16px; padding:28px; text-align:center; }
+.btn-wpp { background:#25d366; color:#fff; border:none; }
+.btn-wpp:hover { background:#1aab54; color:#fff; }
+.test-result { border-radius:10px; padding:12px 16px; display:none; margin-top:10px; }
+.countdown-bar { height:4px; border-radius:2px; background:#25d366; transition:width 1s linear; }
+</style>
+{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">WhatsApp — Conexão</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="mb-0 fw-bold"><i class="bi bi-whatsapp me-2" style="color:#25d366"></i>Gerenciador WhatsApp</h4>
+    <small class="text-muted">Instância: <code>{{ instance }}</code></small>
+  </div>
+  <button class="btn btn-outline-secondary btn-sm" onclick="verificarStatus()">
+    <i class="bi bi-arrow-clockwise me-1"></i>Atualizar Status
+  </button>
+</div>
+
+<div class="row g-4">
+
+  <!-- STATUS CARD -->
+  <div class="col-lg-5">
+    <div class="card card-sa mb-4">
+      <div class="card-body status-card" id="statusCard">
+        <div id="statusIcone" class="mb-3" style="font-size:3.5rem">📱</div>
+        <h5 class="fw-bold mb-1" id="statusTitulo">Verificando...</h5>
+        <div class="d-flex align-items-center justify-content-center mb-3">
+          <span class="status-dot dot-unknown" id="statusDot"></span>
+          <span id="statusTexto" class="text-muted">Carregando...</span>
+        </div>
+        <div class="d-grid gap-2 mt-3">
+          <button class="btn btn-wpp" id="btnReconectar" onclick="reconectar()" style="display:none">
+            <i class="bi bi-qr-code me-2"></i>Gerar QR Code para Conectar
+          </button>
+          <button class="btn btn-outline-danger btn-sm" id="btnDesconectar" onclick="desconectar()" style="display:none">
+            <i class="bi bi-x-circle me-1"></i>Desconectar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TESTE DE ENVIO -->
+    <div class="card card-sa">
+      <div class="card-body">
+        <h6 class="fw-bold mb-3"><i class="bi bi-send me-2 text-success"></i>Testar Envio</h6>
+        <div class="mb-2">
+          <input type="text" id="testNumero" class="form-control" placeholder="Ex: 73988209509 (sem + ou espaços)"/>
+          <small class="text-muted">Número com DDD, sem formatação</small>
+        </div>
+        <div class="mb-3">
+          <textarea id="testMensagem" class="form-control" rows="3">✅ Teste de conexão WhatsApp — Taxi da Balada está funcionando!</textarea>
+        </div>
+        <button class="btn btn-wpp w-100" onclick="testarEnvio()" id="btnTestar">
+          <i class="bi bi-whatsapp me-2"></i>Enviar Mensagem de Teste
+        </button>
+        <div class="test-result alert" id="testResult"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR CODE PANEL -->
+  <div class="col-lg-7">
+    <!-- QR Code (visível apenas quando desconectado) -->
+    <div class="card card-sa" id="qrPanel" style="display:none">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h6 class="fw-bold mb-0"><i class="bi bi-qr-code me-2"></i>Escaneie para Conectar</h6>
+          <div>
+            <span class="badge bg-warning text-dark" id="countdownBadge">30s</span>
+            <button class="btn btn-sm btn-outline-secondary ms-2" onclick="carregarQR()">
+              <i class="bi bi-arrow-clockwise"></i> Novo QR
+            </button>
+          </div>
+        </div>
+
+        <div class="countdown-bar mb-3" id="countdownBar" style="width:100%"></div>
+
+        <div class="qr-container" id="qrContainer">
+          <div class="text-muted py-4">
+            <div class="spinner-border text-success" role="status"></div>
+            <div class="mt-2">Gerando QR Code...</div>
+          </div>
+        </div>
+
+        <div class="alert alert-info mt-3 mb-0 py-2">
+          <ol class="mb-0 ps-3" style="font-size:.85rem">
+            <li>Abra o WhatsApp no celular</li>
+            <li>Toque em <strong>⋮ Menu → Dispositivos conectados</strong></li>
+            <li>Toque em <strong>"Conectar dispositivo"</strong></li>
+            <li>Escaneie o QR code acima</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conectado -->
+    <div class="card card-sa" id="connectedPanel" style="display:none">
+      <div class="card-body text-center py-5">
+        <div style="font-size:5rem">✅</div>
+        <h4 class="fw-bold text-success mt-2">WhatsApp Conectado!</h4>
+        <p class="text-muted">O sistema está pronto para enviar mensagens automáticas.</p>
+        <div class="row g-3 mt-2 text-start">
+          <div class="col-sm-6">
+            <div class="card border-0 bg-light p-3 rounded-3">
+              <div class="text-success fw-bold"><i class="bi bi-check-circle me-2"></i>Notificações de corrida</div>
+              <small class="text-muted">Ativas e funcionando</small>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="card border-0 bg-light p-3 rounded-3">
+              <div class="text-success fw-bold"><i class="bi bi-check-circle me-2"></i>Lembretes automáticos</div>
+              <small class="text-muted">Ativos e funcionando</small>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="card border-0 bg-light p-3 rounded-3">
+              <div class="text-success fw-bold"><i class="bi bi-check-circle me-2"></i>Central de mensagens</div>
+              <small class="text-muted">Disponível para uso</small>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="card border-0 bg-light p-3 rounded-3">
+              <div class="text-success fw-bold"><i class="bi bi-check-circle me-2"></i>Boas-vindas no cadastro</div>
+              <small class="text-muted">Ativas e funcionando</small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Erro -->
+    <div class="card card-sa border-danger" id="errorPanel" style="display:none">
+      <div class="card-body text-center py-4">
+        <div style="font-size:3rem">⚠️</div>
+        <h5 class="text-danger fw-bold mt-2">Evolution API Inacessível</h5>
+        <p class="text-muted">Não foi possível comunicar com a Evolution API.</p>
+        <code class="d-block bg-light p-2 rounded" id="errorMsg"></code>
+        <div class="mt-3">
+          <a href="http://localhost:8080" target="_blank" class="btn btn-sm btn-outline-secondary me-2">
+            Testar API diretamente
+          </a>
+          <button class="btn btn-sm btn-outline-primary" onclick="verificarStatus()">
+            <i class="bi bi-arrow-clockwise me-1"></i>Tentar novamente
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CSRF = '{{ csrf_token() }}';
+let countdownTimer = null;
+let autoRefreshTimer = null;
+
+function getCsrfHeaders() {
+  return {'Content-Type': 'application/json', 'X-CSRFToken': CSRF};
+}
+
+async function verificarStatus() {
+  try {
+    const r = await fetch('{{ url_for("admin.whatsapp_api_status") }}');
+    const d = await r.json();
+    aplicarStatus(d.state);
+  } catch(e) {
+    aplicarStatus('error', e.message);
+  }
+}
+
+function aplicarStatus(state, errMsg) {
+  const dot = document.getElementById('statusDot');
+  const titulo = document.getElementById('statusTitulo');
+  const texto = document.getElementById('statusTexto');
+  const icone = document.getElementById('statusIcone');
+  const btnR = document.getElementById('btnReconectar');
+  const btnD = document.getElementById('btnDesconectar');
+  const qrPanel = document.getElementById('qrPanel');
+  const connPanel = document.getElementById('connectedPanel');
+  const errPanel = document.getElementById('errorPanel');
+
+  [qrPanel, connPanel, errPanel].forEach(p => p.style.display = 'none');
+  dot.className = 'status-dot';
+
+  if (state === 'open') {
+    dot.classList.add('dot-open');
+    titulo.textContent = 'Conectado';
+    texto.textContent = 'WhatsApp ativo e pronto';
+    texto.className = 'text-success fw-semibold';
+    icone.textContent = '✅';
+    btnR.style.display = 'none';
+    btnD.style.display = 'block';
+    connPanel.style.display = 'block';
+    clearInterval(autoRefreshTimer);
+  } else if (state === 'close' || state === 'unknown') {
+    dot.classList.add('dot-close');
+    titulo.textContent = 'Desconectado';
+    texto.textContent = 'WhatsApp não conectado';
+    texto.className = 'text-danger fw-semibold';
+    icone.textContent = '📵';
+    btnR.style.display = 'block';
+    btnD.style.display = 'none';
+  } else if (state === 'connecting') {
+    dot.classList.add('dot-connecting');
+    titulo.textContent = 'Conectando...';
+    texto.textContent = 'Aguardando escaneamento do QR Code';
+    texto.className = 'text-warning fw-semibold';
+    icone.textContent = '⏳';
+    btnR.style.display = 'none';
+    btnD.style.display = 'none';
+    qrPanel.style.display = 'block';
+    iniciarAutoRefresh();
+  } else if (state === 'error') {
+    dot.classList.add('dot-unknown');
+    titulo.textContent = 'Erro de Conexão';
+    texto.textContent = 'Evolution API inacessível';
+    texto.className = 'text-danger';
+    icone.textContent = '⚠️';
+    btnR.style.display = 'none';
+    btnD.style.display = 'none';
+    errPanel.style.display = 'block';
+    document.getElementById('errorMsg').textContent = errMsg || 'Não foi possível conectar à API';
+  }
+}
+
+async function carregarQR() {
+  const container = document.getElementById('qrContainer');
+  container.innerHTML = '<div class="py-4"><div class="spinner-border text-success"></div><div class="mt-2 text-muted">Gerando QR Code...</div></div>';
+  document.getElementById('qrPanel').style.display = 'block';
+
+  try {
+    const r = await fetch('{{ url_for("admin.whatsapp_api_qrcode") }}');
+    const d = await r.json();
+    if (d.qr) {
+      container.innerHTML = `<img src="${d.qr}" alt="QR Code WhatsApp"/>`;
+      iniciarContagem();
+      iniciarAutoRefresh();
+    } else {
+      container.innerHTML = '<div class="alert alert-warning">QR Code não disponível. Tente reconectar.</div>';
+    }
+  } catch(e) {
+    container.innerHTML = `<div class="alert alert-danger">Erro: ${e.message}</div>`;
+  }
+}
+
+async function reconectar() {
+  document.getElementById('btnReconectar').disabled = true;
+  document.getElementById('btnReconectar').innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Gerando...';
+  document.getElementById('qrPanel').style.display = 'block';
+  const container = document.getElementById('qrContainer');
+  container.innerHTML = '<div class="py-4"><div class="spinner-border text-success"></div><div class="mt-2 text-muted">Aguarde...</div></div>';
+
+  try {
+    const r = await fetch('{{ url_for("admin.whatsapp_reconectar") }}', {
+      method: 'POST', headers: getCsrfHeaders()
+    });
+    const d = await r.json();
+    if (d.qr) {
+      container.innerHTML = `<img src="${d.qr}" alt="QR Code WhatsApp"/>`;
+      iniciarContagem();
+      iniciarAutoRefresh();
+    } else {
+      container.innerHTML = '<div class="alert alert-warning">Não foi possível gerar QR Code. Verifique a Evolution API.</div>';
+    }
+  } catch(e) {
+    container.innerHTML = `<div class="alert alert-danger">Erro: ${e.message}</div>`;
+  }
+
+  document.getElementById('btnReconectar').disabled = false;
+  document.getElementById('btnReconectar').innerHTML = '<i class="bi bi-qr-code me-2"></i>Gerar QR Code para Conectar';
+}
+
+async function desconectar() {
+  if (!confirm('Deseja desconectar o WhatsApp? O sistema não poderá enviar mensagens até reconectar.')) return;
+  await fetch('{{ url_for("admin.whatsapp_reconectar") }}', {
+    method: 'POST', headers: getCsrfHeaders()
+  });
+  verificarStatus();
+}
+
+function iniciarContagem() {
+  clearInterval(countdownTimer);
+  let seg = 30;
+  const badge = document.getElementById('countdownBadge');
+  const bar = document.getElementById('countdownBar');
+  bar.style.width = '100%';
+  countdownTimer = setInterval(() => {
+    seg--;
+    badge.textContent = `${seg}s`;
+    bar.style.width = `${(seg / 30) * 100}%`;
+    if (seg <= 0) {
+      clearInterval(countdownTimer);
+      badge.textContent = 'Expirado';
+      bar.style.width = '0';
+      document.getElementById('qrContainer').innerHTML =
+        '<div class="alert alert-warning">QR Code expirado. Clique em "Novo QR".</div>';
+    }
+  }, 1000);
+}
+
+function iniciarAutoRefresh() {
+  clearInterval(autoRefreshTimer);
+  autoRefreshTimer = setInterval(async () => {
+    const r = await fetch('{{ url_for("admin.whatsapp_api_status") }}');
+    const d = await r.json();
+    if (d.state === 'open') {
+      clearInterval(autoRefreshTimer);
+      aplicarStatus('open');
+    }
+  }, 5000);
+}
+
+async function testarEnvio() {
+  const numero = document.getElementById('testNumero').value.trim();
+  const mensagem = document.getElementById('testMensagem').value.trim();
+  const btn = document.getElementById('btnTestar');
+  const result = document.getElementById('testResult');
+
+  if (!numero) { alert('Informe o número para teste.'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Enviando...';
+
+  try {
+    const r = await fetch('{{ url_for("admin.whatsapp_testar") }}', {
+      method: 'POST',
+      headers: getCsrfHeaders(),
+      body: JSON.stringify({numero, mensagem})
+    });
+    const d = await r.json();
+    result.style.display = 'block';
+    if (d.ok) {
+      result.className = 'test-result alert alert-success';
+      result.innerHTML = '<i class="bi bi-check-circle me-2"></i>✅ Mensagem enviada com sucesso!';
+    } else {
+      result.className = 'test-result alert alert-danger';
+      result.innerHTML = `<i class="bi bi-x-circle me-2"></i>Erro: ${d.erro || 'Falha no envio'}`;
+    }
+  } catch(e) {
+    result.style.display = 'block';
+    result.className = 'test-result alert alert-danger';
+    result.innerHTML = `Erro: ${e.message}`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '<i class="bi bi-whatsapp me-2"></i>Enviar Mensagem de Teste';
+}
+
+// Inicializar
+verificarStatus();
+</script>
+{% endblock %}

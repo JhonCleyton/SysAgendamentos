@@ -1,0 +1,100 @@
+{% extends "panel_base.html" %}
+{% set is_edit = usuario is defined %}
+{% block title %}{{ 'Editar Usuário' if is_edit else 'Novo Usuário' }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.usuarios') }}" class="text-muted">Usuários</a></li>
+<li class="breadcrumb-item active">{{ 'Editar' if is_edit else 'Novo' }}</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card card-sa">
+      <div class="card-body p-4">
+        <h5 class="fw-bold mb-4">
+          <i class="bi bi-{{ 'pencil' if is_edit else 'person-plus' }} me-2 text-gold"></i>
+          {{ 'Editar Usuário do Sistema' if is_edit else 'Criar Usuário do Sistema' }}
+        </h5>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ cat }}">{{ msg }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Tipo de Usuário <span class="text-danger">*</span></label>
+            <select name="role" class="form-select" required>
+              <option value="motorista" {{ 'selected' if is_edit and usuario.role == 'motorista' else '' }}>🚗 Motorista</option>
+              <option value="admin" {{ 'selected' if is_edit and usuario.role == 'admin' else '' }}>🔑 Administrador</option>
+              <option value="cliente" {{ 'selected' if is_edit and usuario.role == 'cliente' else '' }}>👤 Cliente</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Nome Completo <span class="text-danger">*</span></label>
+            <input type="text" name="nome" class="form-control" required minlength="3"
+                   value="{{ usuario.nome if is_edit else '' }}" placeholder="Ex: João da Silva"/>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">E-mail <span class="text-danger">*</span></label>
+            <input type="email" name="email" class="form-control" required
+                   value="{{ usuario.email if is_edit else '' }}" placeholder="Ex: joao@taxidabalada.com.br"/>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Telefone</label>
+            <input type="text" name="telefone" class="form-control"
+                   value="{{ usuario.telefone if is_edit else '' }}" placeholder="(11) 99999-9999"/>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">CPF</label>
+            <input type="text" name="cpf" class="form-control"
+                   value="{{ usuario.cpf if is_edit else '' }}" placeholder="000.000.000-00"/>
+          </div>
+
+          {% if is_edit %}
+          <div class="mb-3 form-check">
+            <input class="form-check-input" type="checkbox" name="ativo" id="ativoCheck"
+                   {{ 'checked' if usuario.ativo else '' }}>
+            <label class="form-check-label fw-semibold" for="ativoCheck">Usuário Ativo</label>
+          </div>
+          {% else %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Senha <span class="text-danger">*</span></label>
+            <input type="password" name="senha" class="form-control" required minlength="8"
+                   placeholder="Mínimo 8 caracteres"/>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Confirmar Senha <span class="text-danger">*</span></label>
+            <input type="password" name="confirmar_senha" class="form-control" required minlength="8"
+                   placeholder="Repita a senha"/>
+          </div>
+          {% endif %}
+
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.usuarios') }}" class="btn btn-outline-secondary flex-fill">Cancelar</a>
+            <button type="submit" class="btn btn-gold flex-fill">
+              <i class="bi bi-check-circle me-1"></i> {{ 'Salvar Alterações' if is_edit else 'Criar Usuário' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="alert alert-info mt-3">
+      <i class="bi bi-info-circle me-2"></i>
+      <strong>Admin</strong> tem acesso completo ao painel.<br>
+      <strong>Motorista</strong> acessa apenas funcionalidades de corrida.<br>
+      <strong>Cliente</strong> acessa agendamentos e histórico.
+    </div>
+  </div>
+</div>
+{% endblock %}

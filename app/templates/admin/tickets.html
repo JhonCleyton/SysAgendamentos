@@ -1,0 +1,69 @@
+{% extends "panel_base.html" %}
+{% block title %}{{ t('ticket.admin.list') }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-0"><i class="bi bi-headset text-gold me-2"></i>{{ t('ticket.admin.list') }}</h4>
+    <p class="text-muted small mb-0">Chamados abertos pelos clientes.</p>
+  </div>
+  {% if pendentes > 0 %}
+  <span class="badge bg-danger fs-6">{{ pendentes }} {{ t('ticket.admin.unread') }}</span>
+  {% endif %}
+</div>
+
+<!-- Filtros de status -->
+<div class="d-flex gap-2 mb-4 flex-wrap">
+  <a href="{{ url_for('admin.tickets_admin') }}" class="btn btn-sm {% if not status_filtro %}btn-gold{% else %}btn-outline-secondary{% endif %}">{{ t('adm.filter.all') }}</a>
+  <a href="{{ url_for('admin.tickets_admin', status='aberto') }}" class="btn btn-sm {% if status_filtro=='aberto' %}btn-warning{% else %}btn-outline-warning{% endif %}">{{ t('status.scheduled') }}</a>
+  <a href="{{ url_for('admin.tickets_admin', status='em_andamento') }}" class="btn btn-sm {% if status_filtro=='em_andamento' %}btn-info{% else %}btn-outline-info{% endif %}">{{ t('status.in_progress') }}</a>
+  <a href="{{ url_for('admin.tickets_admin', status='aguardando_cliente') }}" class="btn btn-sm {% if status_filtro=='aguardando_cliente' %}btn-primary{% else %}btn-outline-primary{% endif %}">Aguardando cliente</a>
+  <a href="{{ url_for('admin.tickets_admin', status='resolvido') }}" class="btn btn-sm {% if status_filtro=='resolvido' %}btn-success{% else %}btn-outline-success{% endif %}">{{ t('status.completed') }}</a>
+  <a href="{{ url_for('admin.tickets_admin', status='fechado') }}" class="btn btn-sm {% if status_filtro=='fechado' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">{{ t('status.cancelled') }}</a>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0 align-middle">
+      <thead class="table-light">
+        <tr>
+          <th>{{ t('tbl.code') }}</th>
+          <th>{{ t('auth.name') }}</th>
+          <th>{{ t('ticket.category') }}</th>
+          <th>{{ t('lbl.status') }}</th>
+          <th>{{ t('ticket.last_update') }}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for tk in tickets %}
+        <tr {% if tk.status in ('aberto','em_andamento') %}class="table-warning bg-opacity-25"{% endif %}>
+          <td>
+            <span class="fw-bold text-gold">#{{ tk.codigo }}</span>
+            {% if tk.mensagens_nao_lidas_admin > 0 %}
+            <span class="badge bg-danger ms-1">{{ tk.mensagens_nao_lidas_admin }} {{ t('ticket.admin.unread') }}</span>
+            {% endif %}
+            <br><small class="text-muted">{{ tk.assunto[:55] }}{% if tk.assunto|length > 55 %}…{% endif %}</small>
+          </td>
+          <td class="small">
+            <strong>{{ tk.cliente.nome_completo }}</strong><br>
+            <span class="text-muted">{{ tk.cliente.email }}</span>
+          </td>
+          <td><span class="badge bg-secondary bg-opacity-25 text-dark">{{ tk.categoria_label }}</span></td>
+          <td>
+            <span class="badge bg-{{ tk.status_label[1] }}">{{ tk.status_label[0] }}</span>
+          </td>
+          <td class="text-muted small">{{ tk.updated_at.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('admin.ticket_admin', codigo=tk.codigo) }}" class="btn btn-sm btn-outline-gold">
+              <i class="bi bi-chat-text me-1"></i>{{ t('ticket.admin.respond') }}
+            </a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center py-4 text-muted">{{ t('adm.no_results') }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

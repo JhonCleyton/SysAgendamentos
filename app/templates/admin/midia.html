@@ -1,0 +1,71 @@
+{% extends "panel_base.html" %}
+{% block title %}Mídia / Carrossel{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Mídia</li>{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-0"><i class="bi bi-images text-gold me-2"></i>Gerenciar Mídia e Carrossel</h4>
+    <p class="text-muted small mb-0">Adicione, edite ou remova imagens e vídeos da landing page.</p>
+  </div>
+  <a href="{{ url_for('admin.nova_midia') }}" class="btn btn-gold">
+    <i class="bi bi-plus me-1"></i>Adicionar Mídia
+  </a>
+</div>
+
+{% if items %}
+<div class="row g-4">
+  {% for item in items %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+      <!-- Preview -->
+      <div style="height:180px;background:#111;position:relative;overflow:hidden">
+        {% if item.is_youtube %}
+          <iframe src="{{ item.youtube_embed() }}" style="width:100%;height:100%;border:0" allowfullscreen></iframe>
+        {% elif item.is_video %}
+          <video src="{{ item.src }}" style="width:100%;height:100%;object-fit:cover" muted></video>
+        {% elif item.arquivo or item.url_externa %}
+          <img src="{{ item.src }}" style="width:100%;height:100%;object-fit:cover" alt="{{ item.alt_text }}"/>
+        {% else %}
+          <div class="d-flex align-items-center justify-content-center h-100">
+            <i class="bi bi-image text-muted fs-1"></i>
+          </div>
+        {% endif %}
+        <!-- Badges -->
+        <div class="position-absolute top-0 start-0 m-2 d-flex gap-1">
+          <span class="badge bg-dark opacity-90">{{ item.secao }}</span>
+          <span class="badge bg-{{ 'primary' if item.tipo=='video' else 'secondary' }}">{{ item.tipo }}</span>
+          {% if not item.ativo %}<span class="badge bg-danger">Inativo</span>{% endif %}
+        </div>
+        <div class="position-absolute top-0 end-0 m-2">
+          <span class="badge bg-warning text-dark">#{{ item.ordem }}</span>
+        </div>
+      </div>
+      <div class="card-body px-3 py-3">
+        <h6 class="fw-bold mb-1 text-truncate">{{ item.titulo or '(sem título)' }}</h6>
+        {% if item.descricao %}<p class="text-muted small mb-0 text-truncate">{{ item.descricao }}</p>{% endif %}
+      </div>
+      <div class="card-footer bg-white border-0 px-3 pb-3 pt-0 d-flex gap-2">
+        <a href="{{ url_for('admin.editar_midia', mid=item.id) }}" class="btn btn-sm btn-outline-gold flex-fill">
+          <i class="bi bi-pencil me-1"></i>Editar
+        </a>
+        <form method="POST" action="{{ url_for('admin.remover_midia', mid=item.id) }}"
+              onsubmit="return confirm('Remover esta mídia?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <button type="submit" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-trash"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <i class="bi bi-images fs-1 text-muted d-block mb-3"></i>
+  <p class="text-muted">Nenhuma mídia cadastrada.</p>
+  <a href="{{ url_for('admin.nova_midia') }}" class="btn btn-gold">Adicionar Primeira Mídia</a>
+</div>
+{% endif %}
+{% endblock %}

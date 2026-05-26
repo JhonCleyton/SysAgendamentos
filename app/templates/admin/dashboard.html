@@ -1,0 +1,219 @@
+{% extends "panel_base.html" %}
+{% block title %}Dashboard Admin{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Dashboard</li>{% endblock %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <h4 class="fw-bold mb-0">Dashboard</h4>
+    <p class="text-muted small mb-0">Visão geral das operações</p>
+  </div>
+  <a href="{{ url_for('client.agendar') }}" class="btn btn-gold btn-sm">
+    <i class="bi bi-plus me-1"></i>Novo Agendamento
+  </a>
+</div>
+
+<!-- KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3">
+    <div class="card-stat gold">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-label">Clientes Cadastrados</div>
+          <div class="stat-value mt-1">{{ total_clientes }}</div>
+        </div>
+        <div class="stat-icon bg-warning text-white"><i class="bi bi-people"></i></div>
+      </div>
+      <a href="{{ url_for('admin.clientes') }}" class="btn btn-sm btn-outline-warning w-100 mt-3">Ver Clientes</a>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card-stat blue">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-label">Total de Corridas</div>
+          <div class="stat-value mt-1">{{ total_corridas }}</div>
+        </div>
+        <div class="stat-icon bg-info text-white"><i class="bi bi-car-front"></i></div>
+      </div>
+      <a href="{{ url_for('admin.corridas') }}" class="btn btn-sm btn-outline-info w-100 mt-3">Ver Corridas</a>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card-stat green">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-label">Receita do Mês</div>
+          <div class="stat-value mt-1 fs-4">{{ formatar_moeda(receita_mes) }}</div>
+        </div>
+        <div class="stat-icon bg-success text-white"><i class="bi bi-cash-stack"></i></div>
+      </div>
+      <a href="{{ url_for('admin.financeiro') }}" class="btn btn-sm btn-outline-success w-100 mt-3">Ver Financeiro</a>
+    </div>
+  </div>
+  <div class="col-sm-6 col-xl-3">
+    <div class="card-stat {% if em_andamento > 0 %}gold{% else %}red{% endif %}">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="stat-label">Em Andamento Agora</div>
+          <div class="stat-value mt-1">{{ em_andamento }}</div>
+        </div>
+        <div class="stat-icon bg-warning text-white"><i class="bi bi-geo-alt-fill"></i></div>
+      </div>
+      <a href="{{ url_for('admin.corridas') }}?status=em_andamento" class="btn btn-sm btn-outline-warning w-100 mt-3">Acompanhar</a>
+    </div>
+  </div>
+</div>
+
+<!-- Gráficos e tabelas -->
+<div class="row g-4 mb-4">
+  <!-- Gráfico corridas por dia -->
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-0 py-3 px-4">
+        <h6 class="fw-bold mb-0"><i class="bi bi-graph-up text-gold me-2"></i>Corridas — Últimos 30 dias</h6>
+      </div>
+      <div class="card-body px-4 pb-4">
+        <canvas id="chartCorridas" height="90"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Distribuição por tipo -->
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 h-100">
+      <div class="card-header bg-white border-0 py-3 px-4">
+        <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart text-gold me-2"></i>Por Tipo</h6>
+      </div>
+      <div class="card-body d-flex align-items-center justify-content-center">
+        <canvas id="chartTipo" height="180" width="180"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Tabelas lado a lado -->
+<div class="row g-4">
+  <!-- Últimas corridas -->
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 py-3 px-4 d-flex justify-content-between">
+        <h6 class="fw-bold mb-0"><i class="bi bi-car-front text-gold me-2"></i>Últimas Corridas</h6>
+        <a href="{{ url_for('admin.corridas') }}" class="btn btn-sm btn-outline-secondary">Ver Todas</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sa mb-0">
+          <thead>
+            <tr><th>Código</th><th>Cliente</th><th>Tipo</th><th>Valor</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for c in ultimas_corridas %}
+            <tr>
+              <td><a href="{{ url_for('admin.detalhe_corrida', codigo=c.codigo) }}" class="text-gold fw-bold">#{{ c.codigo }}</a></td>
+              <td class="small">{{ c.cliente.nome_curto }}</td>
+              <td><small class="badge bg-light text-dark border">{{ c.tipo_label }}</small></td>
+              <td class="fw-bold small">{{ formatar_moeda(c.valor_total) }}</td>
+              <td>
+                <span class="badge bg-{{ c.status_label[1] }} text-white">
+                  {{ c.status_label[0] }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Últimos pagamentos -->
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 py-3 px-4 d-flex justify-content-between">
+        <h6 class="fw-bold mb-0"><i class="bi bi-cash text-gold me-2"></i>Pagamentos Recentes</h6>
+        <a href="{{ url_for('admin.financeiro') }}" class="btn btn-sm btn-outline-secondary">Ver Todos</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sa mb-0">
+          <thead>
+            <tr><th>Código</th><th>Valor</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for p in ultimos_pagamentos %}
+            <tr>
+              <td class="fw-bold small text-gold">{{ p.codigo }}</td>
+              <td class="fw-bold small">{{ formatar_moeda(p.valor) }}</td>
+              <td>
+                <span class="badge bg-{{ p.status_label[1] }} text-white">
+                  {{ p.status_label[0] }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Corridas por dia
+const diasData = {{ corridas_por_dia | tojson }};
+const labels = diasData.map(d => d[0]);
+const valores = diasData.map(d => d[1]);
+
+new Chart(document.getElementById('chartCorridas'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: [{
+      label: 'Corridas',
+      data: valores,
+      borderColor: '#FFB400',
+      backgroundColor: 'rgba(255,180,0,0.08)',
+      borderWidth: 2.5,
+      tension: 0.4,
+      fill: true,
+      pointBackgroundColor: '#FFB400',
+      pointRadius: 4,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#f0f0f0' } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+
+// Por tipo
+const tipoData = {{ por_tipo | tojson }};
+new Chart(document.getElementById('chartTipo'), {
+  type: 'doughnut',
+  data: {
+    labels: tipoData.map(t => ({ urbano:'Urbano', viagem:'Viagem', turistico:'Turístico' }[t[0]] || t[0])),
+    datasets: [{
+      data: tipoData.map(t => t[1]),
+      backgroundColor: ['#FFB400','#17A2B8','#28A745'],
+      borderWidth: 0,
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 16 } }
+    },
+    cutout: '65%',
+  }
+});
+</script>
+{% endblock %}

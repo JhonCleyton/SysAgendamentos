@@ -1,0 +1,108 @@
+{% extends "panel_base.html" %}
+{% block title %}{{ t('tbl.code') }} #{{ ticket.codigo }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div class="d-flex align-items-center gap-3">
+    <a href="{{ url_for('admin.tickets_admin') }}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i>
+    </a>
+    <div>
+      <h4 class="fw-bold mb-0">
+        <span class="text-gold">#{{ ticket.codigo }}</span>
+        <span class="badge bg-{{ ticket.status_label[1] }} ms-2">{{ ticket.status_label[0] }}</span>
+        <span class="badge bg-secondary bg-opacity-50 ms-1">{{ ticket.categoria_label }}</span>
+      </h4>
+      <p class="text-muted small mb-0">
+        <strong>{{ ticket.cliente.nome_completo }}</strong>
+        &middot; {{ ticket.cliente.email }}
+        &middot; Aberto em {{ ticket.created_at.strftime('%d/%m/%Y %H:%M') }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Alterar status -->
+  <form method="POST" class="d-flex gap-2 align-items-center">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="hidden" name="action" value="status"/>
+    <select name="status" class="form-select form-select-sm w-auto">
+      {% for key, (label, color) in ticket.STATUS_LABELS.items() %}
+      <option value="{{ key }}" {% if ticket.status == key %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-sm btn-outline-secondary">{{ t('ticket.admin.update_status') }}</button>
+  </form>
+</div>
+
+{% if ticket.ride %}
+<div class="alert alert-secondary py-2 small mb-4 rounded-3">
+  <i class="bi bi-link-45deg me-1"></i>
+  {{ t('ticket.admin.related_ride') }}:
+  <a href="{{ url_for('admin.detalhe_corrida', codigo=ticket.ride.codigo) }}" class="fw-bold">
+    #{{ ticket.ride.codigo }}
+  </a>
+  — {{ ticket.ride.origem_endereco[:40] }} → {{ ticket.ride.destino_endereco[:40] }}
+  <span class="badge bg-{{ ticket.ride.status_label[1] }} ms-2">{{ ticket.ride.status_label[0] }}</span>
+  {% if ticket.ride.multa_retida %}
+  <span class="badge bg-danger ms-1">{{ t('ride.cancelled.penalty') }}: {{ formatar_moeda(ticket.ride.multa_retida) }}</span>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Assunto -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+  <div class="card-body px-4 py-3">
+    <p class="fw-bold mb-0">{{ ticket.assunto }}</p>
+  </div>
+</div>
+
+<!-- Conversa -->
+<div class="d-flex flex-column gap-3 mb-4">
+  {% for msg in mensagens %}
+  <div class="d-flex {% if msg.is_admin %}justify-content-start{% else %}justify-content-end{% endif %}">
+    <div class="rounded-4 px-4 py-3 shadow-sm"
+         style="max-width:75%; background: {% if msg.is_admin %}#f0f8ff; border-left:4px solid #0d6efd{% else %}#f8f9fa; border-right:4px solid var(--gold,#c8a84b){% endif %}">
+      <div class="d-flex justify-content-between align-items-center mb-1 gap-4">
+        <span class="fw-bold small {% if msg.is_admin %}text-primary{% else %}text-gold{% endif %}">
+          {% if msg.is_admin %}
+          <i class="bi bi-shield-check me-1"></i>Suporte ({{ msg.autor.nome_curto }})
+          {% else %}
+          <i class="bi bi-person me-1"></i>{{ ticket.cliente.nome_curto }}
+          {% endif %}
+        </span>
+        <span class="text-muted" style="font-size:.72rem">{{ msg.created_at.strftime('%d/%m %H:%M') }}</span>
+      </div>
+      <p class="mb-0 small" style="white-space:pre-wrap">{{ msg.mensagem }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Responder -->
+{% if ticket.status not in ('resolvido', 'fechado') %}
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="card-header bg-white border-0 py-3 px-4">
+    <h6 class="fw-bold mb-0"><i class="bi bi-reply-fill text-primary me-2"></i>{{ t('ticket.admin.respond') }}</h6>
+  </div>
+  <div class="card-body px-4 pb-4">
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <input type="hidden" name="action" value="responder"/>
+      <textarea name="mensagem" class="form-control form-control-sa mb-3" rows="5"
+                placeholder="Digite sua resposta ao cliente..." required></textarea>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+          <i class="bi bi-send me-1"></i>{{ t('ticket.reply.send') }}
+        </button>
+        <small class="text-muted align-self-center">
+          O status mudará para <strong>Aguardando cliente</strong> automaticamente.
+        </small>
+      </div>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-secondary rounded-3 text-center">
+  <i class="bi bi-lock me-2"></i>{{ t('ticket.closed') }}
+</div>
+{% endif %}
+{% endblock %}

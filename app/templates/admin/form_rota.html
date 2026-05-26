@@ -1,0 +1,53 @@
+{% extends "panel_base.html" %}
+{% block title %}{% if rota %}Editar Rota Fixa{% else %}Nova Rota Fixa{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-0 py-3 px-4">
+          <h5 class="fw-bold mb-0">{% if rota %}Editar Rota Fixa{% else %}Nova Rota Fixa{% endif %}</h5>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <form method="post">
+            <div class="mb-3">
+              <label class="form-label fw-600">Origem *</label>
+              <input type="text" name="origem" class="form-control form-control-sa"
+                     value="{{ rota.origem if rota else '' }}" required/>
+            </div>
+            <div class="mb-3">
+              <label class="form-label fw-600">Destino *</label>
+              <input type="text" name="destino" class="form-control form-control-sa"
+                     value="{{ rota.destino if rota else '' }}" required/>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-8">
+                <label class="form-label fw-600">Valor Base (R$) *</label>
+                <input type="number" step="0.01" min="0" name="valor" class="form-control form-control-sa"
+                       value="{{ '%.2f'|format(rota.valor) if rota else '' }}" required/>
+                <div class="form-text small">Valor padrão da rota. O ajuste sazonal é aplicado automaticamente.</div>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label fw-600">Ordem</label>
+                <input type="number" name="ordem" class="form-control form-control-sa"
+                       value="{{ rota.ordem if rota else 0 }}"/>
+              </div>
+            </div>
+            {% if rota %}
+            <div class="mb-3 form-check">
+              <input type="checkbox" class="form-check-input" name="ativo" id="ativoCheck" {% if rota.ativo %}checked{% endif %}>
+              <label class="form-check-label" for="ativoCheck">Ativo</label>
+            </div>
+            {% endif %}
+            <div class="d-flex gap-2">
+              <button type="submit" class="btn btn-gold">Salvar</button>
+              <a href="{{ url_for('admin.rotas') }}" class="btn btn-outline-secondary">Cancelar</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

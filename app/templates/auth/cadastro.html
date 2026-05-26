@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block navbar %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block title %}{{ t('auth.register_title') }}{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper" style="padding: 3rem 1rem;">
+  <div class="auth-card" style="max-width:520px">
+    <div class="auth-logo">
+      <i class="bi bi-car-front-fill me-2"></i>
+      <a href="{{ url_for('main.index') }}" class="text-gold text-decoration-none">{{ g_nome_empresa }}</a>
+    </div>
+    <h4 class="text-center fw-bold mb-1">{{ t('auth.register_title') }}</h4>
+    <p class="text-center text-muted mb-4 small">{{ t('auth.register_sub') }}</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+      <div class="alert alert-{{ category }} py-2 small">{{ message }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('auth.cadastro') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+      <div class="row g-3">
+        <div class="col-12">
+          <label class="form-label fw-600"><i class="bi bi-person me-1 text-gold"></i>Nome Completo *</label>
+          <input type="text" name="nome" class="form-control form-control-sa"
+                 placeholder="Seu nome completo" required autofocus/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-600"><i class="bi bi-envelope me-1 text-gold"></i>E-mail *</label>
+          <input type="email" name="email" class="form-control form-control-sa"
+                 placeholder="seu@email.com" required autocomplete="email"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-600"><i class="bi bi-telephone me-1 text-gold"></i>Telefone *</label>
+          <input type="tel" name="telefone" class="form-control form-control-sa"
+                 placeholder="(11) 99999-9999" required id="telefoneInput"/>
+        </div>
+        <div class="col-12">
+          <label class="form-label fw-600"><i class="bi bi-credit-card me-1 text-gold"></i>CPF (opcional)</label>
+          <input type="text" name="cpf" class="form-control form-control-sa"
+                 placeholder="000.000.000-00" id="cpfInput" maxlength="14"/>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-600"><i class="bi bi-lock me-1 text-gold"></i>Senha *</label>
+          <div class="position-relative">
+            <input type="password" name="senha" id="senhaInput" class="form-control form-control-sa pe-5"
+                   placeholder="Mín. 8 caracteres" required minlength="8" autocomplete="new-password"/>
+            <button type="button" class="btn btn-sm position-absolute end-0 top-50 translate-middle-y me-2 text-muted"
+                    onclick="toggleSenha('senhaInput', this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-600"><i class="bi bi-lock-fill me-1 text-gold"></i>Confirmar Senha *</label>
+          <div class="position-relative">
+            <input type="password" name="confirmar_senha" id="confirmarInput" class="form-control form-control-sa pe-5"
+                   placeholder="Repita a senha" required minlength="8" autocomplete="new-password"/>
+            <button type="button" class="btn btn-sm position-absolute end-0 top-50 translate-middle-y me-2 text-muted"
+                    onclick="toggleSenha('confirmarInput', this)">
+              <i class="bi bi-eye"></i>
+            </button>
+          </div>
+          <div id="senhaMatch" class="mt-1 small"></div>
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="aceite_termos" id="aceiteTermos" required/>
+            <label class="form-check-label small" for="aceiteTermos">
+              Li e aceito os
+              <a href="{{ url_for('main.termos') }}" class="text-gold" target="_blank">Termos de Uso</a>
+              e a
+              <a href="{{ url_for('main.privacidade') }}" class="text-gold" target="_blank">Política de Privacidade</a> *
+            </label>
+          </div>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-gold w-100 py-2 fw-bold">
+            <i class="bi bi-person-plus me-2"></i>Criar Conta
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <hr class="my-4"/>
+    <p class="text-center text-muted small mb-0">
+      Já tem conta?
+      <a href="{{ url_for('auth.login') }}" class="text-gold fw-bold">Entrar</a>
+    </p>
+    <p class="text-center mt-3">
+      <a href="{{ url_for('main.index') }}" class="text-muted small">
+        <i class="bi bi-arrow-left me-1"></i>Voltar ao início
+      </a>
+    </p>
+  </div>
+</div>
+
+<script>
+function toggleSenha(inputId, btn) {
+  const input = document.getElementById(inputId);
+  const icon = btn.querySelector('i');
+  input.type = input.type === 'password' ? 'text' : 'password';
+  icon.className = input.type === 'text' ? 'bi bi-eye-slash' : 'bi bi-eye';
+}
+
+// Máscara CPF
+document.getElementById('cpfInput').addEventListener('input', function() {
+  let v = this.value.replace(/\D/g,'');
+  v = v.replace(/(\d{3})(\d)/,'$1.$2');
+  v = v.replace(/(\d{3})(\d)/,'$1.$2');
+  v = v.replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+  this.value = v;
+});
+
+// Máscara Telefone
+document.getElementById('telefoneInput').addEventListener('input', function() {
+  let v = this.value.replace(/\D/g,'');
+  if (v.length <= 10) v = v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3');
+  else v = v.replace(/(\d{2})(\d{5})(\d{0,4})/,'($1) $2-$3');
+  this.value = v.trim().replace(/-$/,'');
+});
+
+// Validação senha
+const senhaInput = document.getElementById('senhaInput');
+const confirmarInput = document.getElementById('confirmarInput');
+const senhaMatch = document.getElementById('senhaMatch');
+function checkSenha() {
+  if (!confirmarInput.value) { senhaMatch.innerHTML = ''; return; }
+  if (senhaInput.value === confirmarInput.value) {
+    senhaMatch.innerHTML = '<span class="text-success"><i class="bi bi-check-circle me-1"></i>Senhas conferem</span>';
+  } else {
+    senhaMatch.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle me-1"></i>Senhas não conferem</span>';
+  }
+}
+senhaInput.addEventListener('input', checkSenha);
+confirmarInput.addEventListener('input', checkSenha);
+</script>
+{% endblock %}

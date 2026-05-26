@@ -1,0 +1,106 @@
+{% extends "panel_base.html" %}
+{% block title %}Disponibilidade{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('driver.dashboard') }}">Dashboard</a></li>
+<li class="breadcrumb-item active">Disponibilidade</li>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h4 class="mb-0"><i class="bi bi-calendar-check me-2"></i>Disponibilidade</h4>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="hidden" name="toggle_disponivel" value="1"/>
+    <button type="submit" class="btn {% if profile.disponivel %}btn-success{% else %}btn-outline-danger{% endif %}">
+      <i class="bi bi-{% if profile.disponivel %}broadcast{% else %}broadcast{% endif %} me-1"></i>
+      {{ 'Online' if profile.disponivel else 'Offline' }} — Clique para alternar
+    </button>
+  </form>
+</div>
+
+<div class="row g-4">
+  <!-- Adicionar horário -->
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header"><i class="bi bi-plus-circle me-2"></i>Adicionar Horário</div>
+      <div class="card-body">
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <div class="mb-3">
+            <label class="form-label">Dia da Semana</label>
+            <select name="dia_semana" class="form-select" required>
+              {% for k, v in dias_semana.items() %}
+              <option value="{{ k }}">{{ v }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col">
+              <label class="form-label">Início</label>
+              <input type="time" name="hora_inicio" class="form-control" required value="08:00"/>
+            </div>
+            <div class="col">
+              <label class="form-label">Fim</label>
+              <input type="time" name="hora_fim" class="form-control" required value="18:00"/>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-plus me-1"></i>Adicionar
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Horários cadastrados -->
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header"><i class="bi bi-clock me-2"></i>Meus Horários</div>
+      {% if disponibilidades %}
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead>
+            <tr>
+              <th>Dia</th>
+              <th>Início</th>
+              <th>Fim</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for disp in disponibilidades %}
+            <tr>
+              <td>
+                <span class="badge bg-primary">{{ disp.dia_label }}</span>
+              </td>
+              <td>{{ disp.hora_inicio.strftime('%H:%M') }}</td>
+              <td>{{ disp.hora_fim.strftime('%H:%M') }}</td>
+              <td>
+                <form method="post" action="{{ url_for('driver.remover_disponibilidade', disp_id=disp.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <button class="btn btn-sm btn-outline-danger" title="Remover">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body text-center text-muted py-4">
+        <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+        Nenhum horário cadastrado. Adicione seus horários de disponibilidade.
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="alert alert-info mt-3">
+      <i class="bi bi-info-circle me-2"></i>
+      <strong>Como funciona:</strong> Clientes só poderão agendar corridas com você nos horários que você definir.
+      Se um horário já estiver ocupado com outra corrida, ele será automaticamente bloqueado.
+    </div>
+  </div>
+</div>
+{% endblock %}

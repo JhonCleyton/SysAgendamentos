@@ -1,0 +1,379 @@
+{% extends "panel_base.html" %}
+{% block title %}Acompanhar Corrida — #{{ corrida.codigo }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('client.detalhe_corrida', codigo=corrida.codigo) }}" class="text-muted">#{{ corrida.codigo }}</a></li>
+<li class="breadcrumb-item active">Acompanhar Corrida</li>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  #live-map { width:100%; height:55vh; min-height:320px; border-radius:14px; box-shadow:0 4px 20px rgba(0,0,0,.1); }
+  .route-bar { border-radius:14px; overflow:hidden; }
+  .route-bar .route-point { display:flex; align-items:flex-start; gap:.6rem; }
+  .route-bar .route-dot { width:14px; height:14px; border-radius:50%; border:3px solid; flex-shrink:0; margin-top:3px; }
+  .route-bar .route-dot.origin { border-color:#22C55E; background:#dcfce7; }
+  .route-bar .route-dot.dest { border-color:#EF4444; background:#fee2e2; }
+  .route-bar .route-line { width:2px; height:20px; background:#ddd; margin-left:6px; }
+  .eta-card { border-radius:14px; overflow:hidden; }
+  .eta-stat { text-align:center; padding:.6rem; }
+  .eta-stat .value { font-size:1.3rem; font-weight:700; color:var(--sa-dark); }
+  .eta-stat .label { font-size:.7rem; color:#999; text-transform:uppercase; letter-spacing:.5px; }
+  .driver-card { border-radius:14px; }
+  .driver-avatar { width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:700; }
+  .live-dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#22C55E; animation:livePulse 2s infinite; }
+  @keyframes livePulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.7)} }
+  .share-btn { border-radius:10px; font-size:.82rem; font-weight:600; padding:.5rem 1rem; }
+  @media (max-width:767px) {
+    #live-map { height:45vh; min-height:280px; border-radius:10px; }
+    .main-content-sa .p-4 { padding:.75rem !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- Header -->
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <div>
+    <h5 class="fw-bold mb-0"><i class="bi bi-geo-alt-fill text-gold me-2"></i>Acompanhar Corrida</h5>
+    <p class="text-muted small mb-0">
+      <span class="text-gold fw-bold">#{{ corrida.codigo }}</span>
+      {% if corrida.status == 'em_andamento' %}
+        — <span class="live-dot me-1"></span> <span class="text-success fw-semibold">Ao vivo</span>
+      {% else %}
+        — {{ corrida.status_label[0] }}
+      {% endif %}
+    </p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <button class="btn btn-outline-gold btn-sm" id="btnCompartilhar">
+      <i class="bi bi-share me-1"></i>Compartilhar
+    </button>
+    <a href="{{ url_for('client.detalhe_corrida', codigo=corrida.codigo) }}" class="btn btn-outline-secondary btn-sm">
+      <i class="bi bi-info-circle me-1"></i>Detalhes
+    </a>
+  </div>
+</div>
+
+<!-- Barra de rota -->
+<div class="card border-0 shadow-sm route-bar mb-3">
+  <div class="card-body py-3 px-3">
+    <div class="d-flex flex-column flex-md-row gap-3">
+      <div class="flex-grow-1">
+        <div class="route-point mb-1">
+          <div class="route-dot origin"></div>
+          <div>
+            <small class="text-muted d-block" style="font-size:.7rem;line-height:1">ORIGEM</small>
+            <span class="fw-semibold" style="font-size:.85rem">{{ corrida.origem_endereco }}</span>
+          </div>
+        </div>
+        <div class="route-line"></div>
+        <div class="route-point">
+          <div class="route-dot dest"></div>
+          <div>
+            <small class="text-muted d-block" style="font-size:.7rem;line-height:1">DESTINO</small>
+            <span class="fw-semibold" style="font-size:.85rem">{{ corrida.destino_endereco }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex flex-column justify-content-center align-items-md-end gap-1" style="min-width:140px">
+        <div class="d-flex gap-3">
+          <div class="text-center">
+            <div style="font-size:.65rem;color:#999;text-transform:uppercase">Distância</div>
+            <div class="fw-bold" id="routeDistance">{{ "%.1f"|format(corrida.distancia_km) if corrida.distancia_km else '—' }} km</div>
+          </div>
+          <div class="text-center">
+            <div style="font-size:.65rem;color:#999;text-transform:uppercase">Tempo est.</div>
+            <div class="fw-bold" id="routeDuration">{{ corrida.duracao_min or '—' }} min</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ETA + Velocidade + Status -->
+<div class="row g-2 mb-3">
+  <div class="col-4">
+    <div class="card border-0 shadow-sm eta-card">
+      <div class="eta-stat">
+        <div class="label">Velocidade</div>
+        <div class="value" id="velocidadeDisplay">—</div>
+        <div class="label">km/h</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card border-0 shadow-sm eta-card">
+      <div class="eta-stat">
+        <div class="label">Falta</div>
+        <div class="value" id="etaDistance">—</div>
+        <div class="label">km</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-4">
+    <div class="card border-0 shadow-sm eta-card">
+      <div class="eta-stat">
+        <div class="label">Chegada</div>
+        <div class="value" id="etaTime">—</div>
+        <div class="label">min</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Motorista info -->
+{% if corrida.motorista %}
+<div class="card border-0 shadow-sm driver-card mb-3">
+  <div class="card-body py-2 px-3 d-flex align-items-center gap-3">
+    {% if corrida.motorista.foto_perfil %}
+    <img src="/static/uploads/profile/{{ corrida.motorista.foto_perfil }}" class="driver-avatar" style="object-fit:cover"/>
+    {% else %}
+    <div class="driver-avatar" style="background:var(--sa-primary);color:#111">
+      {{ corrida.motorista.nome[0].upper() }}
+    </div>
+    {% endif %}
+    <div class="flex-grow-1">
+      <div class="fw-bold" style="font-size:.9rem">{{ corrida.motorista.nome_curto }}</div>
+      <div class="text-muted" style="font-size:.78rem">
+        <i class="bi bi-telephone me-1"></i>{{ corrida.motorista.telefone }}
+      </div>
+    </div>
+    <a href="tel:{{ corrida.motorista.telefone }}" class="btn btn-sm btn-outline-success" style="border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center">
+      <i class="bi bi-telephone-fill"></i>
+    </a>
+    <a href="https://wa.me/55{{ corrida.motorista.telefone|replace('(','') | replace(')','') | replace(' ','') | replace('-','') }}" target="_blank"
+       class="btn btn-sm" style="background:#25D366;color:#fff;border-radius:50%;width:38px;height:38px;display:flex;align-items:center;justify-content:center">
+      <i class="bi bi-whatsapp"></i>
+    </a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Mapa -->
+<div id="live-map" class="mb-2"></div>
+
+<div class="d-flex justify-content-between align-items-center px-2 py-1" style="font-size:.78rem;color:#999">
+  <span id="gpsStatus"><i class="bi bi-geo-alt"></i> Aguardando localização do motorista...</span>
+  <span id="lastUpdate"></span>
+</div>
+
+<!-- Modal compartilhar -->
+<div class="modal fade" id="modalCompartilhar" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0">
+      <div class="modal-header border-0">
+        <h5 class="modal-title fw-bold"><i class="bi bi-share text-gold me-2"></i>Compartilhar Rastreamento</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body px-4">
+        <p class="text-muted small">Envie este link para alguém acompanhar a corrida em tempo real:</p>
+        <div class="input-group">
+          <input type="text" class="form-control form-control-sa" id="linkPublico" readonly/>
+          <button class="btn btn-gold" id="copiarLinkPublico">
+            <i class="bi bi-clipboard"></i>
+          </button>
+        </div>
+        <a id="waSharePublico" href="#" target="_blank"
+           class="btn w-100 mt-3" style="background:#25D366;color:#fff">
+          <i class="bi bi-whatsapp me-2"></i>Enviar pelo WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+(function(){
+  const CODIGO = '{{ corrida.codigo }}';
+  const ORIGEM_LAT = {{ corrida.origem_lat or 'null' }};
+  const ORIGEM_LNG = {{ corrida.origem_lng or 'null' }};
+  const DESTINO_LAT = {{ corrida.destino_lat or 'null' }};
+  const DESTINO_LNG = {{ corrida.destino_lng or 'null' }};
+  const EM_ANDAMENTO = {{ 'true' if corrida.status == 'em_andamento' else 'false' }};
+  const WAYPOINTS = {{ corrida.waypoints|default('[]',true)|safe }};
+
+  // Ícones
+  const iconOrigem = L.divIcon({
+    className: '',
+    html: '<div style="background:#22C55E;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;box-shadow:0 2px 8px rgba(34,197,94,.4)"><i class="bi bi-geo-alt-fill"></i></div>',
+    iconSize: [30,30], iconAnchor: [15,30]
+  });
+  const iconDestino = L.divIcon({
+    className: '',
+    html: '<div style="background:#EF4444;color:#fff;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;box-shadow:0 2px 8px rgba(239,68,68,.4)"><i class="bi bi-flag-fill"></i></div>',
+    iconSize: [30,30], iconAnchor: [15,30]
+  });
+  const iconCarro = L.divIcon({
+    className: '',
+    html: '<div style="background:#FFB400;color:#111;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.2rem;box-shadow:0 3px 12px rgba(255,180,0,.4);border:3px solid #fff"><i class="bi bi-car-front-fill"></i></div>',
+    iconSize: [40,40], iconAnchor: [20,20]
+  });
+
+  // Mapa
+  const map = L.map('live-map', { zoomControl: true, attributionControl: false }).setView([-14.8, -40.8], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+  // Marcadores
+  if (ORIGEM_LAT && ORIGEM_LNG) {
+    L.marker([ORIGEM_LAT, ORIGEM_LNG], {icon: iconOrigem}).addTo(map).bindPopup('<strong>Origem</strong><br>{{ corrida.origem_endereco|truncate(50) }}');
+  }
+  if (DESTINO_LAT && DESTINO_LNG) {
+    L.marker([DESTINO_LAT, DESTINO_LNG], {icon: iconDestino}).addTo(map).bindPopup('<strong>Destino</strong><br>{{ corrida.destino_endereco|truncate(50) }}');
+  }
+  // Marcadores de paradas
+  const iconParada = L.divIcon({
+    className: '',
+    html: '<div style="background:#FFB400;color:#111;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.75rem;box-shadow:0 2px 6px rgba(255,180,0,.4);border:2px solid #fff"><i class="bi bi-pin-map-fill"></i></div>',
+    iconSize: [26,26], iconAnchor: [13,26]
+  });
+  if (WAYPOINTS && WAYPOINTS.length) {
+    WAYPOINTS.forEach((wp, i) => {
+      L.marker([wp.lat, wp.lng], {icon: iconParada}).addTo(map)
+        .bindPopup('<strong>Parada #' + (i+1) + '</strong><br>' + (wp.endereco || ''));
+    });
+  }
+  if (ORIGEM_LAT && DESTINO_LAT) {
+    map.fitBounds([[ORIGEM_LAT, ORIGEM_LNG], [DESTINO_LAT, DESTINO_LNG]], {padding: [50, 50]});
+  }
+
+  // ── Desenhar rota via OSRM ──────────────────────────────────
+  let routeLine = null;
+  let routeShadow = null;
+
+  function drawRoute(fromLat, fromLng, toLat, toLng) {
+    if (!fromLat || !fromLng || !toLat || !toLng) return;
+    // Incluir waypoints na rota
+    let coordsStr = `${fromLng},${fromLat}`;
+    if (WAYPOINTS && WAYPOINTS.length) {
+      WAYPOINTS.forEach(wp => { coordsStr += `;${wp.lng},${wp.lat}`; });
+    }
+    coordsStr += `;${toLng},${toLat}`;
+    const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
+
+    fetch(url)
+      .then(r => r.json())
+      .then(data => {
+        if (!data.routes || !data.routes.length) return;
+        const route = data.routes[0];
+        const coords = route.geometry.coordinates.map(c => [c[1], c[0]]);
+
+        if (routeShadow) map.removeLayer(routeShadow);
+        if (routeLine) map.removeLayer(routeLine);
+
+        routeShadow = L.polyline(coords, {
+          color: '#000', weight: 8, opacity: 0.1, lineCap: 'round'
+        }).addTo(map);
+
+        routeLine = L.polyline(coords, {
+          color: '#FFB400', weight: 5, opacity: 0.85,
+          lineCap: 'round', lineJoin: 'round'
+        }).addTo(map);
+
+        const distKm = (route.distance / 1000).toFixed(1);
+        const durMin = Math.round(route.duration / 60);
+        document.getElementById('routeDistance').textContent = distKm + ' km';
+        document.getElementById('routeDuration').textContent = durMin + ' min';
+        document.getElementById('etaDistance').textContent = distKm;
+        document.getElementById('etaTime').textContent = durMin;
+
+        map.fitBounds(routeLine.getBounds(), {padding: [50, 50]});
+      })
+      .catch(err => console.warn('Erro OSRM:', err));
+  }
+
+  // Rota inicial (origem → destino)
+  drawRoute(ORIGEM_LAT, ORIGEM_LNG, DESTINO_LAT, DESTINO_LNG);
+
+  // ── Motorista em tempo real ─────────────────────────────────
+  let motorMarker = null;
+  let updateCount = 0;
+
+  function haversine(lat1, lon1, lat2, lon2) {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+              Math.cos(lat1*Math.PI/180) * Math.cos(lat2*Math.PI/180) *
+              Math.sin(dLon/2) * Math.sin(dLon/2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  }
+
+  function atualizarPosicao(lat, lng, velocidade) {
+    if (!lat || !lng) return;
+    updateCount++;
+
+    document.getElementById('gpsStatus').innerHTML =
+      '<i class="bi bi-geo-alt-fill text-success"></i> Motorista localizado';
+    document.getElementById('lastUpdate').textContent =
+      'Atualizado: ' + new Date().toLocaleTimeString('pt-BR');
+
+    // Velocidade
+    const vel = velocidade ? Math.round(velocidade) : 0;
+    document.getElementById('velocidadeDisplay').textContent = vel || '—';
+
+    // ETA até destino
+    if (DESTINO_LAT && DESTINO_LNG) {
+      const distRestante = haversine(lat, lng, DESTINO_LAT, DESTINO_LNG);
+      document.getElementById('etaDistance').textContent = distRestante.toFixed(1);
+      const etaMin = vel > 5 ? Math.round((distRestante / vel) * 60) : '—';
+      document.getElementById('etaTime').textContent = etaMin;
+    }
+
+    // Marcador
+    if (!motorMarker) {
+      motorMarker = L.marker([lat, lng], {icon: iconCarro, zIndexOffset: 1000}).addTo(map);
+    } else {
+      motorMarker.setLatLng([lat, lng]);
+    }
+
+    // Redesenhar rota motorista → destino a cada 20 updates
+    if (updateCount % 20 === 0 && DESTINO_LAT && DESTINO_LNG) {
+      drawRoute(lat, lng, DESTINO_LAT, DESTINO_LNG);
+    }
+  }
+
+  // Socket.IO
+  try {
+    const socket = io();
+    socket.emit('join_tracking', { codigo: CODIGO });
+    socket.on('location_update', data => {
+      atualizarPosicao(data.lat, data.lng, data.velocidade);
+    });
+  } catch(e) { console.warn('Socket.IO indisponível, usando polling'); }
+
+  // Fallback polling
+  setInterval(() => {
+    fetch('/tracking/api/location/' + CODIGO)
+      .then(r => r.json())
+      .then(d => { if (d.lat && d.lng) atualizarPosicao(d.lat, d.lng, d.velocidade); });
+  }, 8000);
+
+  // ── Compartilhar ────────────────────────────────────────────
+  document.getElementById('btnCompartilhar').addEventListener('click', function() {
+    fetch('{{ url_for("tracking.gerar_link_acompanhe", codigo=corrida.codigo) }}', {
+      method: 'POST',
+      headers: { 'X-CSRFToken': document.querySelector('meta[name="csrf-token"]')?.content || '' }
+    })
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('linkPublico').value = data.link;
+      document.getElementById('waSharePublico').href = 'https://wa.me/?text=' + encodeURIComponent('Acompanhe minha corrida em tempo real: ' + data.link);
+      new bootstrap.Modal(document.getElementById('modalCompartilhar')).show();
+    });
+  });
+
+  document.getElementById('copiarLinkPublico').addEventListener('click', function() {
+    navigator.clipboard.writeText(document.getElementById('linkPublico').value);
+    this.innerHTML = '<i class="bi bi-check"></i>';
+    setTimeout(() => this.innerHTML = '<i class="bi bi-clipboard"></i>', 2000);
+  });
+})();
+</script>
+{% endblock %}

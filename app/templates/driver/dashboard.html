@@ -1,0 +1,153 @@
+{% extends "panel_base.html" %}
+{% block title %}Dashboard Motorista{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Dashboard</li>{% endblock %}
+
+{% block content %}
+<!-- Alerta perfil incompleto -->
+{% if not profile.perfil_completo %}
+<div class="alert alert-warning d-flex align-items-center mb-4">
+  <i class="bi bi-exclamation-triangle-fill me-3 fs-4"></i>
+  <div>
+    <strong>Complete seu perfil!</strong> Para receber corridas, preencha seus dados, CNH e veículo.
+    <a href="{{ url_for('driver.perfil') }}" class="alert-link ms-2">Completar agora →</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Cards resumo -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="fs-1 mb-1 {% if profile.disponivel %}text-success{% else %}text-danger{% endif %}">
+          <i class="bi bi-{% if profile.disponivel %}broadcast{% else %}broadcast{% endif %}"></i>
+        </div>
+        <h6 class="text-muted mb-0">Status</h6>
+        <span class="badge {% if profile.disponivel %}bg-success{% else %}bg-danger{% endif %} mt-1">
+          {{ 'Online' if profile.disponivel else 'Offline' }}
+        </span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="fs-1 text-primary mb-1"><i class="bi bi-car-front"></i></div>
+        <h6 class="text-muted mb-0">Hoje</h6>
+        <span class="fs-4 fw-bold">{{ corridas_hoje|length }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="fs-1 text-warning mb-1"><i class="bi bi-clock-history"></i></div>
+        <h6 class="text-muted mb-0">Total Concluídas</h6>
+        <span class="fs-4 fw-bold">{{ total_concluidas }}</span>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body text-center">
+        <div class="fs-1 text-success mb-1"><i class="bi bi-cash-stack"></i></div>
+        <h6 class="text-muted mb-0">Faturamento (Mês)</h6>
+        <span class="fs-4 fw-bold">R$ {{ "%.2f"|format(faturamento_mes) }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Corrida em andamento -->
+{% if em_andamento %}
+<div class="card border-warning shadow-sm mb-4">
+  <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+    <strong><i class="bi bi-geo-alt-fill me-2"></i>Corrida em Andamento</strong>
+    <a href="{{ url_for('driver.mapa_corrida', codigo=em_andamento.codigo) }}" class="btn btn-dark btn-sm">
+      <i class="bi bi-map me-1"></i>Abrir Mapa
+    </a>
+  </div>
+  <div class="card-body">
+    <div class="row">
+      <div class="col-md-6">
+        <small class="text-muted">Origem</small>
+        <p class="mb-1 fw-semibold">{{ em_andamento.origem_endereco }}</p>
+      </div>
+      <div class="col-md-6">
+        <small class="text-muted">Destino</small>
+        <p class="mb-1 fw-semibold">{{ em_andamento.destino_endereco }}</p>
+      </div>
+    </div>
+    <div class="d-flex gap-3 mt-2">
+      <span class="badge bg-primary">{{ em_andamento.codigo }}</span>
+      <span>{{ em_andamento.cliente.nome_curto }}</span>
+      {% if em_andamento.tour_horas %}
+        <span class="badge bg-info">Tour {{ em_andamento.tour_horas }}h</span>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Pendentes (aguardando aceite) -->
+{% if pendentes %}
+<div class="card shadow-sm mb-4">
+  <div class="card-header bg-danger text-white">
+    <i class="bi bi-bell-fill me-2"></i>Aguardando seu aceite ({{ pendentes|length }})
+  </div>
+  <div class="list-group list-group-flush">
+    {% for corrida in pendentes %}
+    <div class="list-group-item d-flex justify-content-between align-items-center">
+      <div>
+        <strong>{{ corrida.codigo }}</strong> — {{ corrida.cliente.nome_curto }}
+        <br>
+        <small class="text-muted">
+          {{ corrida.agendada_para.strftime('%d/%m/%Y %H:%M') if corrida.agendada_para else 'Sem data' }}
+          · {{ corrida.origem_endereco[:40] }}... → {{ corrida.destino_endereco[:40] }}...
+        </small>
+        {% if corrida.prazo_aceite %}
+        <br><small class="text-danger">Prazo: {{ corrida.prazo_aceite.strftime('%d/%m %H:%M') }}</small>
+        {% endif %}
+      </div>
+      <a href="{{ url_for('driver.detalhe_corrida', codigo=corrida.codigo) }}" class="btn btn-sm btn-outline-primary">
+        Ver detalhes
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Corridas de hoje -->
+<div class="card shadow-sm">
+  <div class="card-header">
+    <i class="bi bi-calendar-event me-2"></i>Corridas de Hoje ({{ corridas_hoje|length }})
+  </div>
+  {% if corridas_hoje %}
+  <div class="list-group list-group-flush">
+    {% for corrida in corridas_hoje %}
+    <a href="{{ url_for('driver.detalhe_corrida', codigo=corrida.codigo) }}" class="list-group-item list-group-item-action">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <strong>{{ corrida.agendada_para.strftime('%H:%M') if corrida.agendada_para else '--:--' }}</strong>
+          — {{ corrida.cliente.nome_curto }}
+          <br>
+          <small class="text-muted">{{ corrida.origem_endereco[:50] }} → {{ corrida.destino_endereco[:50] }}</small>
+        </div>
+        <div class="text-end">
+          <span class="badge bg-{{ corrida.status_label[1] }}">{{ corrida.status_label[0] }}</span>
+          <br>
+          <small class="fw-bold">R$ {{ "%.2f"|format(corrida.valor_total) }}</small>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card-body text-center text-muted py-4">
+    <i class="bi bi-calendar-x fs-1 mb-2 d-block"></i>
+    Nenhuma corrida para hoje.
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,145 @@
+{% extends "panel_base.html" %}
+{% block title %}{{ t('profile.title') }}{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">{{ t('nav.profile') }}</li>{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4"><i class="bi bi-person-circle text-gold me-2"></i>{{ t('profile.title') }}</h4>
+
+<form method="POST" action="{{ url_for('client.perfil') }}" enctype="multipart/form-data" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+  <div class="row g-4">
+    <!-- Foto e dados básicos -->
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 text-center">
+        <div class="card-body py-4 px-4">
+          <div class="position-relative d-inline-block mb-3">
+            {% if current_user.foto_perfil %}
+              <img src="/static/uploads/profile/{{ current_user.foto_perfil }}"
+                   class="rounded-circle border border-3 border-warning" width="120" height="120"
+                   style="object-fit:cover" id="fotoPreview"/>
+            {% else %}
+              <div class="bg-gold rounded-circle d-flex align-items-center justify-content-center text-dark fw-bold mx-auto"
+                   style="width:120px;height:120px;font-size:2.5rem" id="fotoPlaceholder">
+                {{ current_user.nome[0].upper() }}
+              </div>
+              <img src="" class="rounded-circle border border-3 border-warning d-none"
+                   width="120" height="120" style="object-fit:cover" id="fotoPreview"/>
+            {% endif %}
+            <label for="fotoPerfil" class="btn btn-sm btn-gold position-absolute bottom-0 end-0 rounded-circle p-1"
+                   style="width:32px;height:32px;line-height:1.4" title="{{ t('profile.title') }}">
+              <i class="bi bi-camera"></i>
+            </label>
+            <input type="file" name="foto_perfil" id="fotoPerfil" accept="image/*" class="d-none"/>
+          </div>
+          <h5 class="fw-bold mb-1">{{ current_user.nome }}</h5>
+          <p class="text-muted small mb-0">{{ current_user.email }}</p>
+          <span class="badge bg-gold text-dark mt-2">{{ current_user.role }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formulário -->
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-0 py-3 px-4">
+          <h6 class="fw-bold mb-0"><i class="bi bi-person text-gold me-2"></i>{{ t('profile.personal') }}</h6>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label fw-600">{{ t('profile.full_name') }}</label>
+              <input type="text" name="nome" class="form-control form-control-sa"
+                     value="{{ current_user.nome }}" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('auth.email') }}</label>
+              <input type="email" class="form-control form-control-sa" value="{{ current_user.email }}" disabled/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('auth.phone') }}</label>
+              <input type="tel" name="telefone" class="form-control form-control-sa"
+                     value="{{ current_user.telefone }}"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('profile.lang_pref') }}</label>
+              <select name="idioma" class="form-select form-control-sa">
+                <option value="pt" {% if current_user.idioma == 'pt' %}selected{% endif %}>🇧🇷 Português</option>
+                <option value="en" {% if current_user.idioma == 'en' %}selected{% endif %}>🇺🇸 English</option>
+                <option value="es" {% if current_user.idioma == 'es' %}selected{% endif %}>🇪🇸 Español</option>
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-600">{{ t('profile.notifications') }}</label>
+              <div class="mt-1">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="push_whatsapp" id="pwha"
+                         {% if current_user.push_whatsapp %}checked{% endif %}/>
+                  <label class="form-check-label small" for="pwha">
+                    <i class="bi bi-whatsapp text-success me-1"></i>WhatsApp
+                  </label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="push_email" id="pema"
+                         {% if current_user.push_email %}checked{% endif %}/>
+                  <label class="form-check-label small" for="pema">
+                    <i class="bi bi-envelope text-primary me-1"></i>E-mail
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alterar senha -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-0 py-3 px-4">
+          <h6 class="fw-bold mb-0"><i class="bi bi-lock text-gold me-2"></i>{{ t('profile.change_pass') }}</h6>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <p class="text-muted small mb-3">{{ t('profile.pass_hint') }}</p>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-600">{{ t('profile.current_pass') }}</label>
+              <input type="password" name="senha_atual" class="form-control form-control-sa" placeholder="••••••••"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">{{ t('profile.new_pass') }}</label>
+              <input type="password" name="nova_senha" class="form-control form-control-sa" placeholder="Mín. 8 chars" minlength="8"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-600">{{ t('profile.confirm_pass') }}</label>
+              <input type="password" class="form-control form-control-sa" placeholder="Repita"/>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-gold px-5">
+          <i class="bi bi-check-circle me-2"></i>{{ t('btn.save_changes') }}
+        </button>
+        <a href="{{ url_for('client.dashboard') }}" class="btn btn-outline-secondary">{{ t('btn.cancel') }}</a>
+      </div>
+    </div>
+  </div>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('fotoPerfil').addEventListener('change', function() {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const preview = document.getElementById('fotoPreview');
+    const placeholder = document.getElementById('fotoPlaceholder');
+    preview.src = e.target.result;
+    preview.classList.remove('d-none');
+    if (placeholder) placeholder.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+</script>
+{% endblock %}

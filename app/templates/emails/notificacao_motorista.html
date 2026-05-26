@@ -1,0 +1,36 @@
+{% extends "emails/base_email.html" %}
+{% block email_title %}Nova Corrida Atribuída — #{{ corrida.codigo }}{% endblock %}
+{% block email_body %}
+<h2>Nova Corrida Para Você! 🚗</h2>
+
+<div class="greeting-box">
+  <p>Olá, <strong>{{ motorista.nome_curto }}</strong>!</p>
+  <p>Um cliente confirmou o pagamento e você foi designado para uma nova corrida.</p>
+</div>
+
+<div class="info-box">
+  <p><strong>Código:</strong> #{{ corrida.codigo }}</p>
+  <p><strong>Tipo:</strong> {{ corrida.tipo_label }}</p>
+  <p><strong>Cliente:</strong> {{ corrida.cliente.nome }}</p>
+  <p><strong>Telefone:</strong> {{ corrida.cliente.telefone }}</p>
+  <p><strong>Data/Hora:</strong> {{ corrida.agendada_para.strftime('%d/%m/%Y às %H:%M') if corrida.agendada_para else 'A combinar' }}</p>
+  <p><strong>Origem:</strong> {{ corrida.origem_endereco }}</p>
+  <p><strong>Destino:</strong> {{ corrida.destino_endereco }}</p>
+  {% if corrida.distancia_km %}<p><strong>Distância:</strong> {{ '%.1f'|format(corrida.distancia_km) }} km</p>{% endif %}
+  <p><strong>Valor Total:</strong> R$ {{ '%.2f'|format(corrida.valor_total) }}</p>
+</div>
+
+<div style="background:#fff3cd;border-radius:8px;padding:1rem;margin:1rem 0">
+  <p style="margin:0;color:#856404"><strong>⚠️ Ação Necessária:</strong> Acesse seu painel e <strong>aceite</strong> ou <strong>rejeite</strong> esta corrida o mais rápido possível.</p>
+</div>
+
+<div style="text-align:center">
+  <a href="{{ url_for('driver.detalhe_corrida', codigo=corrida.codigo, _external=True) }}" class="btn-email">
+    Ver Corrida e Aceitar
+  </a>
+</div>
+
+<p style="text-align:center;margin-top:1rem;font-size:13px;color:#999">
+  Se não puder realizar esta corrida, rejeite para que outro motorista seja designado.
+</p>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav.services') }}{% endblock %}
+{% block meta_desc %}Corridas urbanas, viagens intermunicipais e passeios turísticos. Transporte profissional.{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="text-center mb-5" data-aos="fade-up">
+    <h1 class="section-title">{{ t('srv.title') }}</h1>
+    <div class="section-divider mx-auto"></div>
+    <p class="text-muted">{{ t('srv.sub') }}</p>
+  </div>
+
+  <!-- Filtro por tipo -->
+  <div class="d-flex justify-content-center gap-2 mb-5 flex-wrap">
+    <a href="{{ url_for('services.listar') }}"
+       class="btn btn-outline-secondary service-filter-btn {% if not tipo_ativo %}active{% endif %}">
+      {{ t('srv.all') }}
+    </a>
+    {% for tipo_val, label in [('urbano',t('srv.urban')),('viagem',t('srv.trip')),('turistico',t('srv.tourism'))] %}
+    <a href="{{ url_for('services.listar') }}?tipo={{ tipo_val }}"
+       class="btn btn-outline-secondary service-filter-btn {% if tipo_ativo==tipo_val %}active{% endif %}">
+      {{ label }}
+    </a>
+    {% endfor %}
+  </div>
+
+  <div class="row g-4">
+    {% for s in servicos %}
+    <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="{{ loop.index0 * 80 }}">
+      <div class="card-servico p-4 h-100 d-flex flex-column">
+        <div class="icon-box mb-3"><i class="bi {{ s.icone }}"></i></div>
+        <h5 class="fw-bold mb-1">{{ s.nome }}</h5>
+        <span class="badge bg-warning text-dark mb-2 align-self-start">{{ s.tipo_label }}</span>
+        <p class="text-muted small flex-fill">{{ s.descricao }}</p>
+        {% if s.exibir_valor %}
+        {% if s.valor_base > 0 %}
+        <p class="fw-bold text-gold mb-1">{{ t('srv.from') }} {{ formatar_moeda(s.valor_base) }}</p>
+        {% endif %}
+        {% if s.valor_por_km > 0 %}
+        <p class="text-muted small mb-3">+ {{ formatar_moeda(s.valor_por_km) }}{{ t('srv.per_km') }}</p>
+        {% endif %}
+        {% endif %}
+        {% if s.exige_entrada %}
+        <div class="alert alert-warning py-1 px-2 small mb-3">
+          <i class="bi bi-info-circle me-1"></i>{{ t('srv.requires_down') | replace('%', (s.percentual_entrada*100)|int|string) }}
+        </div>
+        {% endif %}
+        <div class="d-flex gap-2 mt-auto">
+          <a href="{{ url_for('services.detalhe', sid=s.id) }}"
+             class="btn btn-outline-gold flex-fill">{{ t('srv.details') }}</a>
+          <a href="{{ url_for('client.agendar') }}?service_id={{ s.id }}"
+             class="btn btn-gold flex-fill">{{ t('srv.book') }}</a>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12 text-center py-5">
+      <i class="bi bi-grid fs-1 text-muted d-block mb-3"></i>
+      <p class="text-muted">{{ t('srv.none') }}</p>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

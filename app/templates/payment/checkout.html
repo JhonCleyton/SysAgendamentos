@@ -1,0 +1,163 @@
+{% extends "panel_base.html" %}
+{% block title %}Checkout — #{{ corrida.codigo }}{% endblock %}
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('client.detalhe_corrida', codigo=corrida.codigo) }}" class="text-muted">#{{ corrida.codigo }}</a></li>
+<li class="breadcrumb-item active">Pagamento</li>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <h4 class="fw-bold mb-4"><i class="bi bi-credit-card text-gold me-2"></i>Finalizar Pagamento</h4>
+
+    <!-- Resumo da corrida -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-body px-4 py-3">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h6 class="fw-bold mb-1">Corrida <span class="text-gold">#{{ corrida.codigo }}</span></h6>
+            <p class="text-muted small mb-1">
+              <i class="bi bi-circle-fill text-success me-1" style="font-size:.5rem"></i>{{ corrida.origem_endereco[:40] }}
+            </p>
+            <p class="text-muted small mb-0">
+              <i class="bi bi-circle-fill text-danger me-1" style="font-size:.5rem"></i>{{ corrida.destino_endereco[:40] }}
+            </p>
+          </div>
+          <div class="text-end">
+            <div class="small text-muted">Valor Total da Corrida</div>
+            <div class="fw-bold fs-4 text-gold">{{ formatar_moeda(corrida.valor_total) }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Escolha da porcentagem de entrada e método -->
+    {% if tipo == 'entrada' %}
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white border-0 py-3 px-4">
+        <h6 class="fw-bold mb-0">Escolha a Porcentagem de Entrada</h6>
+      </div>
+      <div class="card-body px-4 pb-4">
+        <form method="POST" action="{{ url_for('payment.processar') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="hidden" name="ride_codigo" value="{{ corrida.codigo }}"/>
+          <input type="hidden" name="tipo" value="{{ tipo }}"/>
+
+          <!-- Porcentagens -->
+          <div class="row g-3 mb-4">
+            {% set custodias = g_custodias_disponiveis.split(',') %}
+            {% for custodia in custodias %}
+            {% set pct = custodia | int %}
+            {% set valor_entrada = (corrida.valor_total * pct / 100) | round(2) %}
+            <div class="col-sm-3">
+              <input type="radio" class="btn-check" name="valor" id="cust{{ pct }}" value="{{ valor_entrada }}" {% if loop.first %}checked{% endif %}/>
+              <label class="btn btn-outline-warning w-100 py-3 text-center" for="cust{{ pct }}">
+                <div class="fw-bold fs-5">{{ pct }}%</div>
+                <div class="text-muted small">{{ formatar_moeda(valor_entrada) }}</div>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+
+          <!-- Método de pagamento -->
+          <h6 class="fw-bold mb-3">Forma de Pagamento</h6>
+          <div class="row g-3 mb-4">
+            <div class="col-sm-4">
+              <input type="radio" class="btn-check" name="metodo" id="metPixEntrada" value="pix" checked/>
+              <label class="btn btn-outline-secondary w-100 py-3 text-center" for="metPixEntrada">
+                <div class="mb-2" style="font-size:1.8rem">⚡</div>
+                <div class="fw-bold small">PIX</div>
+                <div class="text-muted" style="font-size:.75rem">Instantâneo</div>
+              </label>
+            </div>
+            <div class="col-sm-4">
+              <input type="radio" class="btn-check" name="metodo" id="metCardEntrada" value="cartao_credito"/>
+              <label class="btn btn-outline-secondary w-100 py-3 text-center" for="metCardEntrada">
+                <i class="bi bi-credit-card d-block mb-2 fs-3 text-primary"></i>
+                <div class="fw-bold small">Cartão de Crédito</div>
+                <div class="text-muted" style="font-size:.75rem">Parcele em até 12x</div>
+              </label>
+            </div>
+            <div class="col-sm-4">
+              <input type="radio" class="btn-check" name="metodo" id="metDinEntrada" value="dinheiro"/>
+              <label class="btn btn-outline-secondary w-100 py-3 text-center" for="metDinEntrada">
+                <i class="bi bi-cash d-block mb-2 fs-3 text-success"></i>
+                <div class="fw-bold small">Dinheiro</div>
+                <div class="text-muted" style="font-size:.75rem">Pagar ao motorista</div>
+              </label>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <button type="submit" class="btn btn-gold btn-lg px-5 w-100">
+              <i class="bi bi-lock-fill me-2"></i>Continuar para Pagamento
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <!-- Escolha o método (para saldo ou total) -->
+    {% if tipo != 'entrada' %}
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+      <div class="card-header bg-white border-0 py-3 px-4">
+        <h6 class="fw-bold mb-0">Escolha a Forma de Pagamento</h6>
+      </div>
+      <div class="card-body px-4 pb-4">
+        <form method="POST" action="{{ url_for('payment.processar') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="hidden" name="ride_codigo" value="{{ corrida.codigo }}"/>
+          <input type="hidden" name="tipo" value="{{ tipo }}"/>
+          <input type="hidden" name="valor" value="{{ valor }}"/>
+          <div class="row g-3 mb-4">
+            <div class="col-sm-4">
+              <input type="radio" class="btn-check" name="metodo" id="metPix" value="pix" checked/>
+              <label class="btn btn-outline-secondary w-100 py-3 text-center" for="metPix">
+                <div class="mb-2" style="font-size:1.8rem">⚡</div>
+                <div class="fw-bold small">PIX</div>
+                <div class="text-muted" style="font-size:.75rem">Instantâneo</div>
+              </label>
+            </div>
+            <div class="col-sm-4">
+              <input type="radio" class="btn-check" name="metodo" id="metCard" value="cartao_credito"/>
+              <label class="btn btn-outline-secondary w-100 py-3 text-center" for="metCard">
+                <i class="bi bi-credit-card d-block mb-2 fs-3 text-primary"></i>
+                <div class="fw-bold small">Cartão de Crédito</div>
+                <div class="text-muted" style="font-size:.75rem">Parcele em até 12x</div>
+              </label>
+            </div>
+            <div class="col-sm-4">
+              <input type="radio" class="btn-check" name="metodo" id="metDin" value="dinheiro"/>
+              <label class="btn btn-outline-secondary w-100 py-3 text-center" for="metDin">
+                <i class="bi bi-cash d-block mb-2 fs-3 text-success"></i>
+                <div class="fw-bold small">Dinheiro</div>
+                <div class="text-muted" style="font-size:.75rem">Pagar ao motorista</div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Desconto (cupom) -->
+          <div class="mb-4">
+            <label class="form-label fw-600">Cupom de Desconto</label>
+            <div class="input-group" style="max-width:360px">
+              <input type="text" name="cupom" class="form-control form-control-sa text-uppercase"
+                     placeholder="SEUCODIGO"/>
+              <button type="button" class="btn btn-outline-gold">Aplicar</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-gold btn-lg px-5 w-100">
+            <i class="bi bi-lock-fill me-2"></i>Continuar para Pagamento
+          </button>
+        </form>
+        <p class="text-muted small text-center mt-3">
+          <i class="bi bi-shield-check text-success me-1"></i>
+          Pagamento seguro. Seus dados são protegidos com criptografia SSL.
+        </p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

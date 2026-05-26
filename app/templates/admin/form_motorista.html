@@ -1,0 +1,178 @@
+{% extends "panel_base.html" %}
+{% block title %}Editar Motorista — {{ usuario.nome }}{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{{ url_for('admin.motoristas') }}" class="text-muted">Motoristas</a></li>
+<li class="breadcrumb-item active">Editar</li>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm rounded-4 text-center mb-4">
+      <div class="card-body py-4">
+        <div class="bg-gold rounded-circle d-flex align-items-center justify-content-center text-dark fw-bold mx-auto mb-3"
+             style="width:80px;height:80px;font-size:2rem">{{ usuario.nome[0].upper() }}</div>
+        <h5 class="fw-bold mb-1">{{ usuario.nome }}</h5>
+        <p class="text-muted small mb-2">{{ usuario.email }}</p>
+        <span class="badge {% if usuario.ativo %}bg-success{% else %}bg-danger{% endif %} px-3 py-2">
+          {% if usuario.ativo %}Ativo{% else %}Inativo{% endif %}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white border-0 py-3 px-4">
+        <h6 class="fw-bold mb-0"><i class="bi bi-pencil text-gold me-2"></i>Editar Motorista</h6>
+      </div>
+      <div class="card-body px-4 pb-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for cat, msg in messages %}
+            <div class="alert alert-{{ cat }}">{{ msg }}</div>
+          {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+          <h6 class="fw-bold mt-2 mb-3 text-muted small text-uppercase">Dados Pessoais</h6>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Nome Completo <span class="text-danger">*</span></label>
+              <input type="text" name="nome" class="form-control form-control-sa" required
+                     value="{{ usuario.nome }}"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">E-mail <span class="text-danger">*</span></label>
+              <input type="email" name="email" class="form-control form-control-sa" required
+                     value="{{ usuario.email }}"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Telefone</label>
+              <input type="text" name="telefone" class="form-control form-control-sa"
+                     value="{{ usuario.telefone or '' }}"/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">CPF</label>
+              <input type="text" name="cpf" class="form-control form-control-sa"
+                     value="{{ usuario.cpf or '' }}" placeholder="000.000.000-00"/>
+            </div>
+          </div>
+
+          <h6 class="fw-bold mt-4 mb-3 text-muted small text-uppercase">Documentos</h6>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Número CNH</label>
+              <input type="text" name="cnh_numero" class="form-control form-control-sa"
+                     value="{{ dp.cnh_numero or '' }}"/>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label fw-semibold">Categoria</label>
+              <input type="text" name="cnh_categoria" class="form-control form-control-sa"
+                     value="{{ dp.cnh_categoria or '' }}" placeholder="B, C, D, E"/>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label fw-semibold">Validade CNH</label>
+              <input type="date" name="cnh_validade" class="form-control form-control-sa"
+                     value="{{ dp.cnh_validade.strftime('%Y-%m-%d') if dp.cnh_validade else '' }}"/>
+            </div>
+          </div>
+
+          <h6 class="fw-bold mt-4 mb-3 text-muted small text-uppercase">Veículo</h6>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Marca</label>
+              <input type="text" name="veiculo_marca" class="form-control form-control-sa"
+                     value="{{ dp.veiculo_marca or '' }}"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Modelo</label>
+              <input type="text" name="veiculo_modelo" class="form-control form-control-sa"
+                     value="{{ dp.veiculo_modelo or '' }}"/>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-semibold">Ano</label>
+              <input type="number" name="veiculo_ano" class="form-control form-control-sa"
+                     value="{{ dp.veiculo_ano or '' }}"/>
+            </div>
+            <div class="col-md-2">
+              <label class="form-label fw-semibold">Cor</label>
+              <input type="text" name="veiculo_cor" class="form-control form-control-sa"
+                     value="{{ dp.veiculo_cor or '' }}"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Placa</label>
+              <input type="text" name="veiculo_placa" class="form-control form-control-sa"
+                     value="{{ dp.veiculo_placa or '' }}"/>
+            </div>
+          </div>
+
+          <h6 class="fw-bold mt-4 mb-3 text-muted small text-uppercase">Perfil & Estatísticas</h6>
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Bio / Apresentação</label>
+              <textarea name="bio" class="form-control form-control-sa" rows="3"
+                        placeholder="Descrição curta do motorista...">{{ dp.bio or '' }}</textarea>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Anos de Experiência</label>
+              <input type="number" name="experiencia_anos" class="form-control form-control-sa"
+                     value="{{ dp.experiencia_anos or 0 }}"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Idiomas</label>
+              <input type="text" name="idiomas_falados" class="form-control form-control-sa"
+                     value="{{ dp.idiomas_falados or '' }}" placeholder="pt, en, es"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Avaliação Média</label>
+              <input type="number" step="0.1" min="0" max="5" name="avaliacao_media"
+                     class="form-control form-control-sa"
+                     value="{{ "%.1f"|format(dp.avaliacao_media or 5.0) }}"/>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Total de Corridas</label>
+              <input type="number" name="total_corridas" class="form-control form-control-sa"
+                     value="{{ dp.total_corridas or 0 }}"/>
+            </div>
+          </div>
+
+          <h6 class="fw-bold mt-4 mb-3 text-muted small text-uppercase">Status</h6>
+          <div class="row g-3">
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="ativo" id="ativo"
+                       {% if usuario.ativo %}checked{% endif %}/>
+                <label class="form-check-label fw-semibold" for="ativo">Usuário Ativo</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="disponivel" id="disponivel"
+                       {% if dp.disponivel %}checked{% endif %}/>
+                <label class="form-check-label fw-semibold" for="disponivel">Disponível</label>
+              </div>
+            </div>
+            <div class="col-md-4">
+              <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" name="aceita_freelancer" id="aceita_freelancer"
+                       {% if dp.aceita_freelancer %}checked{% endif %}/>
+                <label class="form-check-label fw-semibold" for="aceita_freelancer">Aceita Freelancer</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 mt-4">
+            <a href="{{ url_for('admin.motoristas') }}" class="btn btn-outline-secondary flex-fill">Cancelar</a>
+            <button type="submit" class="btn btn-gold flex-fill">
+              <i class="bi bi-check-circle me-1"></i> Salvar Alterações
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "panel_base.html" %}
+{% block title %}Configurações{% endblock %}
+{% block breadcrumb %}<li class="breadcrumb-item active">Configurações</li>{% endblock %}
+
+{% block content %}
+<h4 class="fw-bold mb-4"><i class="bi bi-gear text-gold me-2"></i>Configurações do Sistema</h4>
+
+<form method="POST">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+  <div class="row g-4">
+    <!-- Dados da empresa -->
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-0 py-3 px-4">
+          <h6 class="fw-bold mb-0"><i class="bi bi-building text-gold me-2"></i>Dados da Empresa</h6>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <div class="mb-3">
+            <label class="form-label fw-600">Nome da Empresa</label>
+            <input type="text" name="nome_empresa" class="form-control form-control-sa"
+                   value="{{ configs.get('nome_empresa','') }}"/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-600">Slogan</label>
+            <input type="text" name="slogan" class="form-control form-control-sa"
+                   value="{{ configs.get('slogan','') }}"/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-600">Cidade Base</label>
+            <input type="text" name="cidade_base" class="form-control form-control-sa"
+                   value="{{ configs.get('cidade_base','') }}"/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-600">Telefone de Contato</label>
+            <input type="text" name="telefone_contato" class="form-control form-control-sa"
+                   value="{{ configs.get('telefone_contato','') }}"/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-600">E-mail de Contato</label>
+            <input type="email" name="email_contato" class="form-control form-control-sa"
+                   value="{{ configs.get('email_contato','') }}"/>
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-600">WhatsApp Direto (com DDI e DDD)</label>
+            <input type="text" name="whatsapp_direto" class="form-control form-control-sa"
+                   placeholder="5511999999999" value="{{ configs.get('whatsapp_direto','') }}"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- Redes Sociais -->
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-0 py-3 px-4">
+          <h6 class="fw-bold mb-0"><i class="bi bi-share text-gold me-2"></i>Redes Sociais</h6>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <div class="mb-3">
+            <label class="form-label fw-600"><i class="bi bi-instagram me-1"></i>Instagram</label>
+            <input type="url" name="instagram" class="form-control form-control-sa"
+                   placeholder="https://instagram.com/..." value="{{ configs.get('instagram','') }}"/>
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-600"><i class="bi bi-facebook me-1"></i>Facebook</label>
+            <input type="url" name="facebook" class="form-control form-control-sa"
+                   placeholder="https://facebook.com/..." value="{{ configs.get('facebook','') }}"/>
+          </div>
+        </div>
+      </div>
+
+      <!-- PIX -->
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-header bg-white border-0 py-3 px-4">
+          <h6 class="fw-bold mb-0"><i class="bi bi-qr-code text-gold me-2"></i>Configurações PIX</h6>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <div class="mb-3">
+            <label class="form-label fw-600">Chave PIX (CPF, E-mail, Telefone ou Chave Aleatória)</label>
+            <input type="text" name="pix_chave" class="form-control form-control-sa"
+                   placeholder="000.000.000-00" value="{{ configs.get('pix_chave','') }}"/>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-600">Nome do Beneficiário</label>
+            <input type="text" name="pix_beneficiario" class="form-control form-control-sa"
+                   placeholder="Nome da empresa ou titular" value="{{ configs.get('pix_beneficiario','') }}"/>
+          </div>
+          <div class="mb-0">
+            <label class="form-label fw-600">Cidade (para QR Code estático)</label>
+            <input type="text" name="pix_cidade" class="form-control form-control-sa"
+                   placeholder="São Paulo" value="{{ configs.get('pix_cidade','') }}"/>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Valores -->
+    <div class="col-lg-6">
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-0 py-3 px-4">
+          <h6 class="fw-bold mb-0"><i class="bi bi-cash text-gold me-2"></i>Tabela de Preços</h6>
+        </div>
+        <div class="card-body px-4 pb-4">
+          <div class="alert alert-warning py-2 small mb-3">
+            <i class="bi bi-info-circle me-1"></i>Estes valores são usados para o cálculo automático de estimativas.
+          </div>
+          <div class="row g-3">
+            <div class="col-6">
+              <label class="form-label fw-600">Valor Bandeirada (R$)</label>
+              <input type="number" step="0.01" name="valor_bandeirada" class="form-control form-control-sa"
+                     value="{{ configs.get('valor_bandeirada','5.50') }}"/>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-600">Km Urbano (R$/km)</label>
+              <input type="number" step="0.01" name="valor_km_urbano" class="form-control form-control-sa"
+                     value="{{ configs.get('valor_km_urbano','3.50') }}"/>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-600">Km Viagem (R$/km)</label>
+              <input type="number" step="0.01" name="valor_km_viagem" class="form-control form-control-sa"
+                     value="{{ configs.get('valor_km_viagem','2.80') }}"/>
+            </div>
+            <div class="col-6">
+              <label class="form-label fw-600">Hora de Espera (R$/h)</label>
+              <input type="number" step="0.01" name="valor_hora_espera" class="form-control form-control-sa"
+                     value="{{ configs.get('valor_hora_espera','35.00') }}"/>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">% de Entrada Padrão</label>
+              <div class="input-group">
+                <input type="number" step="1" min="0" max="100" name="percentual_entrada" class="form-control form-control-sa"
+                       value="{{ (configs.get('percentual_entrada','0.30') | float * 100) | int }}"/>
+                <span class="input-group-text">%</span>
+              </div>
+              <small class="text-muted">Percentual mínimo exigido antecipadamente. Ex: 30 = cliente paga 30% para confirmar. Use 0 para não exigir entrada.</small>
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-600">Custódias Disponíveis (separadas por vírgula: 20,30,50,100)</label>
+              <input type="text" name="custodias_disponiveis" class="form-control form-control-sa"
+                     placeholder="20,30,50,100" value="{{ configs.get('custodias_disponiveis','20,30,50,100') }}"/>
+              <small class="text-muted">Porcentagens de entrada que o cliente pode escolher (ex: 20%, 30%, 50%, 100%)</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4 bg-dark text-white">
+        <div class="card-body px-4 py-4">
+          <h6 class="fw-bold text-gold mb-2"><i class="bi bi-shield-lock me-2"></i>Integrações (via .env)</h6>
+          <p class="small mb-2 opacity-75">Configure as chaves de API no arquivo <code>.env</code>:</p>
+          <ul class="small opacity-75 mb-0">
+            <li>STRIPE_PUBLIC_KEY / STRIPE_SECRET_KEY</li>
+            <li>TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN</li>
+            <li>MAIL_USERNAME / MAIL_PASSWORD</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mt-4">
+    <button type="submit" class="btn btn-gold px-5">
+      <i class="bi bi-check-circle me-2"></i>Salvar Configurações
+    </button>
+  </div>
+</form>
+{% endblock %}
